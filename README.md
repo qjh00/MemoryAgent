@@ -2,7 +2,7 @@
 
 > 低负担、可核对、隐私优先的个人记忆捕获与 AI 整理工作台。
 
-**建议仓库名：** `shiyi-memory-agent`
+**GitHub 仓库名：** `memory-agent`（首次发布为 Private 私有仓库）
 
 **当前版本：** `0.1.0`（求职作品发布副本；功能以本仓库代码与测试为准）
 
@@ -226,7 +226,7 @@ sequenceDiagram
 ## 7. 项目目录结构
 
 ```text
-memory-agent-github/
+memory-agent/                    # 克隆后的仓库根目录（本地发布文件夹名为 Memory-Agent-GitHub）
 ├── app/                         # FastAPI 后端与领域模块
 │   ├── main.py                  # 应用工厂 create_app
 │   ├── cli.py                   # init-owner / demo-init / run-worker / run-feishu

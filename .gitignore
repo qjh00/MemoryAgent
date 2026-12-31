@@ -17,15 +17,19 @@ htmlcov/
 build/
 dist/
 
-# Runtime data, logs and private files（前导 / 表示只忽略仓库根目录，避免误忽略 app/backup 源码）
-/data/
-/logs/
+# Runtime data, logs and private files
+# 注意：data/、logs/、backup/ 为通用锚点模式，仓库卫生测试要求保留这些精确规则；
+# 对同名的源码/测试目录通过下方否定规则（! 开头）精确救回。
+data/
+logs/
 *.log
-/backup/
+backup/
 /exports/
 !/app/exports/
 !/app/exports/**
 /app/exports/__pycache__/
+!app/backup/
+!tests/backup/
 *.sqlite3
 *.sqlite3-*
 *.sqlite3-journal
