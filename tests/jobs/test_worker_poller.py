@@ -16,6 +16,17 @@ from unittest.mock import MagicMock
 import pytest
 
 
+async def _wait_until(predicate, *, timeout: float = 2.0, interval: float = 0.005) -> bool:
+    """轮询等待确定性条件成立，避免用固定 sleep 猜测事件循环调度次数。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        if predicate():
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        await asyncio.sleep(interval)
+
+
 @pytest.fixture
 def fake_poller_args():
     """WorkerPoller 构造所需参数的最小 fake 版本。"""
@@ -50,15 +61,17 @@ class TestWorkerPollerRunLoop:
         from app.jobs.poller import WorkerPoller
 
         poller = WorkerPoller(**fake_poller_args)
+        factory = fake_poller_args["worker_factory"]
 
         async def _body():
             task = asyncio.create_task(poller.run())
-            await asyncio.sleep(0.035)  # 3 个 poll 周期
+            # 确定性等待第 3 次轮询，不再用固定 35ms 睡眠猜测 Windows 调度速度
+            await _wait_until(lambda: factory.call_count >= 3)
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
         asyncio.run(_body())
-        assert fake_poller_args["worker_factory"].call_count >= 3
+        assert factory.call_count >= 3
 
     def test_exception_in_run_once_does_not_stop_loop(self, fake_poller_args):
         from app.jobs.poller import WorkerPoller
@@ -76,7 +89,8 @@ class TestWorkerPollerRunLoop:
 
         async def _body():
             task = asyncio.create_task(poller.run())
-            await asyncio.sleep(0.035)
+            # 确定性等待第二次调用，证明首次异常后轮询循环仍存活
+            await _wait_until(lambda: call_count[0] >= 2)
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
@@ -88,10 +102,11 @@ class TestWorkerPollerRunLoop:
         from app.jobs.poller import WorkerPoller
 
         poller = WorkerPoller(**fake_poller_args)
+        factory = fake_poller_args["worker_factory"]
 
         async def _body():
             task = asyncio.create_task(poller.run())
-            await asyncio.sleep(0.015)  # 让它至少跑一轮
+            await _wait_until(lambda: factory.call_count >= 1)  # 让它至少跑一轮
             task.cancel()
             result = await asyncio.gather(task, return_exceptions=True)
             assert isinstance(result[0], asyncio.CancelledError) or result[0] is None

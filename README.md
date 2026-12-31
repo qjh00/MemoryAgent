@@ -447,6 +447,9 @@ Remove-Item Env:\MEMORY_AGENT_OWNER_PASSWORD_HASH
 - 发布副本干净环境已验证：`uv sync --locked --group dev` 成功安装 44 个包，`uv lock --check` 通过，`compileall` 与仓库卫生/配置定向测试通过。
 - 发布副本主测试套件复跑结果：**1025 passed、1 skipped、0 failed，耗时 655.92 秒（约 10 分 56 秒），退出码 0**；唯一 skipped 仍是 Windows 无创建符号链接权限。
 - 发布副本已用隔离 demo 库完成 Alembic `0026` 迁移、`demo-init` 合成数据初始化，以及 8 个主要 GET 页面的窄视口浏览器冒烟和截图；这不等同于完整桌面/真机人工验收。
+- 2027-01-01 发布目录迁移至 `E:\AI\AI-Portfolio\Memory-Agent-GitHub` 后，包含 `tests/integrations` 的完整运行曾出现 1 个计时型偶发失败：`tests/jobs/test_worker_poller.py::test_run_calls_worker_factory_repeatedly` 用固定 35ms 睡眠等待 10ms 轮询循环达到 3 次，Windows 事件循环调度抖动时实际仅调用 2 次。修复前对该文件累计 30 次重复运行，观察到 5 次同一失败（约 17%）；产品轮询循环与生产默认 15 秒间隔未发现功能缺陷。
+- 修复方式是在该测试文件中新增确定性条件等待（每 5ms 检查一次、最长等待 2 秒），原有断言和阈值保持不变（仍要求工厂调用 ≥3 次、首次异常后仍 ≥2 次、取消信号可正常退出）。修复后该文件在发布副本连续 20 轮、原开发工作区连续 5 轮全部通过。
+- 修复后按本节标准主套件命令（排除 `tests/integrations`）在迁移后的目录复跑：**1025 passed、1 skipped、0 failed，耗时 421.53 秒（约 7 分 01 秒），退出码 0**；唯一 skipped 仍是 Windows 无创建符号链接权限。
 
 ### 9.3 AI 效果评估的真实结论
 
