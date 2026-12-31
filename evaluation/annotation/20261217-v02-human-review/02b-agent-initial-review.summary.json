@@ -1,0 +1,30 @@
+{
+  "schema_version": "agent-initial-review-diagnostic-v1",
+  "scope": "负责人已同意以代理初评作为讨论底稿；不是逐项 owner 金标、严格盲评、正式 Q13 汇总或真实人工计时。",
+  "owner_confirmation": "DISCUSSION_BASELINE_ACCEPTED_NOT_FULL_ITEM_BY_ITEM_REVIEW",
+  "candidates": 17,
+  "fact_support_agent_suggestion": {
+    "PARTIAL": 2,
+    "SUPPORTED": 15
+  },
+  "acceptance_agent_suggestion": {
+    "ACCEPT_AFTER_MINOR_EDIT": 14,
+    "ACCEPT_DIRECT": 3
+  },
+  "time_semantic_no": [
+    "REV-003",
+    "REV-004",
+    "REV-007",
+    "REV-008",
+    "REV-013",
+    "REV-014"
+  ],
+  "severity_agent_suggestion": {
+    "MEDIUM": 14,
+    "NONE": 3
+  },
+  "owner_review_seconds": null,
+  "formal_q13_result": "NOT_EVALUATED: Q13-N/R/STRUCT/HELDOUT 未批准，重要事实 owner must_retain 未确认，样本重复且非 held-out；不得用本文件比例判定 Q13 通过。",
+  "approved_thresholds_file": "04-q13-parameters.csv",
+  "important_note": "现有 importance 是数据集建议而非完整 owner 金标；F05 每个候选只覆盖一个事件，case coverage 1/3 不能解释成候选遗漏另外两个独立候选。"
+}

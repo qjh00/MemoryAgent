@@ -1,0 +1,45 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card capture-card">
+  <p class="eyebrow">记录板块</p>
+  <h2>{{ heading }}</h2>
+  <p class="section-intro">{{ hint }}</p>
+  {% if created and not strict_saved %}
+  <div class="notice" role="status">
+    {% if capture_kind == 'daily' %}已保存为每日小记。{% elif capture_kind == 'recall' %}已保存为回忆拾取。{% else %}已保存到知识目录。{% endif %}
+    原话逐字保存，分类、标签和来源留到整理板块处理。
+  </div>
+  {% endif %}
+  {% if form_error %}<div class="alert" role="alert">{{ form_error }}</div>{% endif %}
+  <form method="post" action="{{ action_url }}" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="form_key" type="hidden" value="{{ form_key }}">
+    <input name="capture_kind" type="hidden" value="{{ capture_kind }}">
+    <label for="record-text">记录原文</label>
+    <textarea id="record-text" name="text" rows="8" required maxlength="{{ max_chars }}" placeholder="只写正文即可……">{{ draft_text }}</textarea>
+    <p class="field-help">最多 {{ max_chars }} 个字符；空白和超长内容会被拒绝，不会自动截断。</p>
+    <label class="checkbox-row">
+      <input type="checkbox" name="strict" value="1" {% if draft_strict %}checked{% endif %}>
+      保存为严格私密：不进入整理、展示、导出与模型候选，只能到隐私管理验证密码查看
+    </label>
+    <button type="submit">保存{{ heading }}</button>
+  </form>
+</section>
+<section class="card">
+  <h3>记录之后去哪里</h3>
+  <p class="muted">记录完成后，到对应的整理板块补充日期、人物、风格候选或知识分类；到「展示」板块只读回看和搜索。</p>
+  <a class="button-link secondary" href="{{ organize_url }}">{{ organize_label }}</a>
+</section>
+{% if strict_saved %}
+<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="strict-saved-title">
+  <div class="modal-card">
+    <h2 id="strict-saved-title">该内容已放入隐私，请输入密码查看。</h2>
+    <p class="muted">严格私密内容不会进入整理、展示、导出或模型候选；输入框已清空，你可以继续写新的记录。</p>
+    <div class="button-row">
+      <a class="button-link secondary" href="{{ self_url }}">我知道了</a>
+      <a class="button-link" href="/manage/privacy">前往隐私管理</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

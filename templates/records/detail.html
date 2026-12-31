@@ -1,0 +1,74 @@
+{% extends "shell.html" %}
+{% block title %}记录详情{% endblock %}
+{% block content %}
+{% set selected_kind = form.get('record_kind', record.record_kind) %}
+{% set selected_category = form.get('memory_category', record.memory_category or 'DAILY_NOTE') %}
+{% set selected_privacy = form.get('privacy_level', record.privacy_level) %}
+{% set selected_precision = form.get('event_time_precision', record.event_time_precision) %}
+{% set selected_value = form.get('event_time_value', record.event_time_value or '') %}
+{% set selected_text = form.get('event_time_text', record.event_time_text or '') %}
+<section class="card">
+  <p class="eyebrow">原始记录</p>
+  <div class="original-text">{{ record.current_text }}</div>
+</section>
+
+<section class="card">
+  <h2>记录信息与操作</h2>
+  <div class="record-meta">
+    <span>{% if record.record_kind == 'MEMORY' %}{{ '回忆拾取' if record.memory_category == 'RECALL' else '每日小记' }}{% elif record.record_kind == 'KNOWLEDGE' %}知识目录{% else %}未分类{% endif %}</span>
+    {% if record.privacy_level == 'STRICT' %}<span class="privacy-badge">严格私密 · 不交给外部模型</span>{% endif %}
+  </div>
+  <dl class="status-list">
+    <div><dt>记录日</dt><dd>{{ record.record_date }}（固定按 UTC+8 从接收时间计算，不是事件发生日）</dd></div>
+    <div><dt>事件时间</dt><dd>{% if record.event_time_precision == 'UNKNOWN' %}事件时间未知，未用记录日代替。{% else %}{{ record.event_time_value or record.event_time_text or '已确认事件时间' }}{% endif %}</dd></div>
+    <div><dt>来源</dt><dd>Web · 正文版本 {{ record.content_version }} · 元数据版本 {{ record.version }}</dd></div>
+  </dl>
+  {% if text_saved %}<div class="notice" role="status">正文已保存。正文版本已更新；未来引用旧版本的草稿需要重新核对。</div>{% endif %}
+  {% if text_unchanged %}<div class="notice" role="status">新正文与当前正文完全相同，没有增加版本，也没有写入修改审计。</div>{% endif %}
+  {% if text_replayed %}<div class="notice" role="status">这个确认请求已经处理过，本次没有重复修改。请以详情中的当前正文和版本为准。</div>{% endif %}
+  <p><a class="button-link secondary" href="/records/{{ record.id }}/edit">修改正文（需二次确认）</a></p>
+  <p class="muted">正文修改不保留旧版本；分类、隐私和事件时间可在下方修改。</p>
+  <p><a class="danger-link" href="/deletions/records/{{ record.id }}">删除这条记录及其档案关联</a></p>
+
+  <h3>分类、隐私与事件时间</h3>
+  {% if saved %}<div class="notice" role="status">元数据已保存。</div>{% endif %}
+  {% if form_error %}<div class="alert" role="alert">{{ form_error }}</div>{% endif %}
+  <form method="post" action="/records/{{ record.id }}/metadata" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="expected_version" type="hidden" value="{{ form.get('expected_version', record.version) }}">
+    <label for="record-kind">类型</label>
+    <select id="record-kind" name="record_kind" data-record-kind>
+      {% for value, label in [('UNCLASSIFIED','未分类'), ('MEMORY','人生记忆'), ('KNOWLEDGE','知识')] %}
+      <option value="{{ value }}" {% if selected_kind == value %}selected{% endif %} {% if has_knowledge_item and value != 'KNOWLEDGE' %}disabled{% endif %}>{{ label }}{% if has_knowledge_item and value != 'KNOWLEDGE' %}（已有知识条目，不可直接转换）{% endif %}</option>
+      {% endfor %}
+    </select>
+    {% if has_knowledge_item %}<p class="field-help">这条记录已有知识条目，不能直接改成人生记忆或未分类，以免同一内容同时进入知识库和人生记忆。隐私与事件时间仍可修改；如果确实要移出知识库，需要以后使用单独的“删除知识条目”功能并明确确认。</p>{% endif %}
+    <div data-memory-category {% if selected_kind != 'MEMORY' %}hidden{% endif %}>
+      <label for="memory-category">记忆子类型（仅“人生记忆”需要）</label>
+      <select id="memory-category" name="memory_category" {% if selected_kind != 'MEMORY' %}disabled{% endif %}>
+        <option value="DAILY_NOTE" {% if selected_category == 'DAILY_NOTE' %}selected{% endif %}>每日小记</option>
+        <option value="RECALL" {% if selected_category == 'RECALL' %}selected{% endif %}>回忆拾取</option>
+      </select>
+      <p class="field-help">每日小记为当天记录；回忆拾取为回想起的过去内容，可在下方补充事件日期与人物。</p>
+    </div>
+    <label for="privacy-level">隐私级别</label>
+    <select id="privacy-level" name="privacy_level">
+      <option value="NORMAL" {% if selected_privacy == 'NORMAL' %}selected{% endif %}>普通（未来经授权后可参与模型整理）</option>
+      <option value="STRICT" {% if selected_privacy == 'STRICT' %}selected{% endif %}>严格私密（排除在模型候选打包之外）</option>
+    </select>
+    <label for="event-precision">事件时间精度</label>
+    <select id="event-precision" name="event_time_precision">
+      {% for value, label in [('UNKNOWN','未知'), ('YEAR','年份'), ('MONTH','月份'), ('DATE','具体日期'), ('AGE_RANGE','年龄段（仅文字提示）'), ('FUZZY','模糊时间（仅文字提示）')] %}
+      <option value="{{ value }}" {% if selected_precision == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <label for="event-value">规范时间值</label>
+    <input id="event-value" name="event_time_value" type="text" value="{{ selected_value }}" placeholder="YEAR: 2010；MONTH: 2010-05；DATE: 2010-05-01">
+    <label for="event-text">事件时间补充描述（最多 200 字）</label>
+    <input id="event-text" name="event_time_text" type="text" maxlength="200" value="{{ selected_text }}" placeholder="例如：大约小学时；不会自动推断具体日期">
+    <p class="field-help">UNKNOWN 不能有规范值；YEAR/MONTH/DATE 必须填写对应格式；AGE_RANGE/FUZZY 不填写规范值，但必须有文字描述。</p>
+    <button type="submit">更新元数据</button>
+  </form>
+</section>
+<script src="/static/record-metadata.js" defer></script>
+{% endblock %}

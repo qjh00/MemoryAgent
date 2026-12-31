@@ -1,0 +1,110 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">本次处理</p>
+  <h2>核对后开始整理</h2>
+  <p class="muted">只处理你选中的 {{ grant.record_count if grant else 0 }} 条内容。确认后会创建一个排队任务，不会自动调用模型。</p>
+</section>
+
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+
+{% if grant %}
+<section class="card">
+  <div class="section-heading">
+    <div>
+      <h3>{{ {'FACT_EXTRACT':'整理事实候选','STYLE_REWRITE':'生成风格候选','KNOWLEDGE_ORGANIZE':'整理知识建议'}.get(grant.action, grant.action) }}</h3>
+      <p class="result-count">{{ grant.record_count }} 条内容{% if grant.excluded_strict_count %} · 已排除 {{ grant.excluded_strict_count }} 条严格私密内容{% endif %}</p>
+    </div>
+    <span class="status-pill">需你确认</span>
+  </div>
+
+  {% if external_approval %}
+  <div class="notice" role="status">
+    <strong>外部模型发送审批已绑定</strong>
+    <p>仅本次精确批准的合成记录会发送到外部模型；不含真实个人记录或“全部记录”。模型：<code>{{ grant.provider }} / {{ grant.model }}</code>；最多 {{ external_approval.max_calls }} 次调用、每条任务最多 {{ external_approval.max_attempts }} 次尝试；每次 output 预留 {{ external_policy.output_tokens_per_call }} tokens，本策略 output 总上限 {{ external_policy.max_total_output_tokens }} tokens。审批到期或记录内容变化都会在发送前再次阻断。</p>
+  </div>
+  {% endif %}
+
+  {% if grant.action == 'STYLE_REWRITE' %}
+  <p>风格：<strong>{{ {'BAIMIAO':'白描','XINI':'细腻','JIANJIE':'简洁','YOUMO':'幽默','SHIYI':'诗意','SHENCHEN':'深沉','HANXU':'含蓄','WENROU':'温柔'}.get(grant.request_options_json.style, grant.request_options_json.style) }}</strong>；来源：<strong>{{ '当前确认版档案' if grant.request_options_json.source_type == 'ARCHIVE' else '用户原话' }}</strong>。</p>
+  <p class="muted">风格稿只作为候选，不会覆盖原话或档案。幽默风格不会自动识别内容是否沉重，深沉风格的内省收尾也请人工核对，采用前请人工核对。</p>
+  {% if style_pending_count %}
+  <div class="notice"><strong>旧候选仍未采用，继续将保留历史但只展示最新批次。</strong><p>本次选中记录中，这个风格有 {{ style_pending_count }} 个未处理旧候选。重新生成不会删除它们；新结果出来后，旧批次只在历史区保留，不再作为当前选择。</p></div>
+  {% endif %}
+  {% endif %}
+
+  {% if items %}
+  <ul class="review-record-list">
+    {% for item in items %}
+    <li>
+      <span class="record-day-label">{{ item.record_date or '日期待核对' }}</span>
+      <span class="record-excerpt">{{ item.excerpt }}</span>
+      <span class="privacy-label">普通</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="field-help">摘要仅用于你在本机辨认，最多显示开头 24 个字，不会额外保存到授权快照或发送给模型。</p>
+  {% endif %}
+
+  {% if error %}
+  <p class="field-help">为避免展示已变化或不再符合范围的内容，本次错误页不显示记录摘要。请返回整理页重新选择。</p>
+  <div class="button-row">
+    <a class="button-link" href="{{ back_url or '/organize/daily' }}">返回整理页重新选择</a>
+  </div>
+  {% elif grant.status == 'PREVIEW' %}
+  <form method="post" action="/analysis/grants/{{ grant.id }}/review" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="fingerprint" value="{{ grant.request_fingerprint }}">
+    <input type="hidden" name="confirm_key" value="{{ confirm_key }}">
+    <input type="hidden" name="job_key" value="{{ job_key }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    <p class="field-help">授权 15 分钟内有效；严格私密、已删除或已变化的内容不会进入整理。</p>
+    <div class="button-row">
+      <button type="submit">确认并开始整理</button>
+      <a class="button-link secondary" href="{{ back_url or '/organize/daily' }}">返回整理页重新选择</a>
+    </div>
+  </form>
+  <p class="field-help">点击后先进入“排队中”，还需要你显式运行 Worker（后台执行程序）才会处理。</p>
+  {% elif existing_job %}
+  <p><a class="button-link" href="/analysis/jobs/{{ existing_job.id }}?back={{ back }}">查看处理任务</a></p>
+  {% else %}
+  <p><a class="button-link" href="/analysis/grants/{{ grant.id }}">查看授权状态</a></p>
+  {% endif %}
+</section>
+
+<details class="technical-details">
+  <summary>授权边界与技术详情</summary>
+  <div class="safety-note">
+    <strong>本次边界</strong>
+    <ul class="compact-list">
+      <li>授权 15 分钟内有效；预览后若原文、分类或隐私发生变化，需要重新选择。</li>
+      <li>每批最多 10 条，每条最多尝试 {{ external_approval.max_attempts if external_approval else 2 }} 次；预算不足时停止，不会继续调用。</li>
+      <li>严格私密、已删除和不符合动作类型的内容不会进入本次范围。</li>
+    </ul>
+  </div>
+  <dl class="detail-grid">
+    <dt>授权 ID</dt><dd><code>{{ grant.id }}</code></dd>
+    <dt>状态</dt><dd>{{ grant.status }} / {{ grant.budget_state }}</dd>
+    <dt>模型范围</dt><dd><code>{{ grant.provider }} / {{ grant.model }}</code></dd>
+    <dt>结构版本</dt><dd><code>{{ grant.schema_version }}</code></dd>
+    <dt>过期时间（UTC）</dt><dd>{{ grant.expires_at.isoformat() }}</dd>
+    <dt>请求指纹</dt><dd><code class="hash-code">{{ grant.request_fingerprint }}</code></dd>
+  </dl>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>记录 ID</th><th>正文版本</th><th>整行版本</th><th>类型</th><th>隐私</th><th>内容哈希</th></tr></thead>
+      <tbody>
+      {% for item in grant.input_snapshot_json %}
+        <tr><td><code>{{ item.record_id }}</code></td><td>{{ item.content_version }}</td><td>{{ item.record_version }}</td><td>{{ item.record_kind }}</td><td>{{ item.privacy_level }}</td><td><code>{{ item.content_hash[:12] }}…</code></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% else %}
+<section class="card empty-state">
+  <p>没有可显示的授权记录。</p>
+  <a class="button-link" href="{{ back_url or '/organize/daily' }}">返回整理页重新选择</a>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "shell.html" %}
+{% block content %}
+{% set gender_labels = {'MALE': '男', 'FEMALE': '女', 'OTHER': '其他'} %}
+<section class="card">
+  <p class="eyebrow">人生板块 · 人物 · 新建</p>
+  <div class="section-heading">
+    <h2>新建人物</h2>
+    <a class="button-link secondary" href="/life/people">返回人物列表</a>
+  </div>
+  <p class="section-intro">手工创建的人物会直接成为“已确认”状态。系统只保存你填写的资料，不会根据关系称谓自动推断性格、亲密度或心理状态。</p>
+
+  {% if error_code %}
+  <div class="notice error" role="alert">
+    <strong>人物未创建：{{ error_code }}</strong>
+    <p>请检查姓名是否为空或过长、昵称/性格等字段是否超长、关系大类是否合法，以及生日是否为真实日期。下面保留了你已经填写的合法内容。</p>
+  </div>
+  {% endif %}
+
+  <form method="post" action="/life/people" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="form_key" type="hidden" value="{{ form_key }}">
+
+    <label>姓名（必填，1–100 字）
+      <input name="display_name" maxlength="100" value="{{ form.display_name }}" required autocomplete="off">
+    </label>
+
+    <label>昵称（选填，最多 100 字）
+      <input name="nickname" maxlength="100" value="{{ form.nickname }}" autocomplete="off">
+    </label>
+
+    <div class="filter-grid">
+      <label>关系大类
+        <select name="relationship_category">
+          {% for category in relationship_categories %}
+          <option value="{{ category }}" {% if form.relationship_category == category %}selected{% endif %}>{{ relationship_category_labels[category] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>具体称谓（选填）
+        <input name="relationship" maxlength="100" value="{{ form.relationship }}" placeholder="例如：母亲、大学同学、王老师" autocomplete="off">
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>生日（选填；可只填月日）</legend>
+      <div class="filter-grid">
+        <label>年份
+          <input name="birthday_year" inputmode="numeric" maxlength="4" value="{{ form.birthday_year }}" placeholder="YYYY">
+        </label>
+        <label>月份
+          <input name="birthday_month" inputmode="numeric" maxlength="2" value="{{ form.birthday_month }}" placeholder="MM">
+        </label>
+        <label>日期
+          <input name="birthday_day" inputmode="numeric" maxlength="2" value="{{ form.birthday_day }}" placeholder="DD">
+        </label>
+      </div>
+      <p class="field-help">填写年份时按完整年月日校验；不填年份时按闰年规则校验 02-29。完全留空表示未知。</p>
+    </fieldset>
+
+    <div class="filter-grid">
+      <label>性别（选填）
+        <select name="gender">
+          <option value="">未填写</option>
+          {% for gender in genders %}
+          <option value="{{ gender }}" {% if form.gender == gender %}selected{% endif %}>{{ gender_labels[gender] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>星座（选填）
+        <input name="zodiac" maxlength="20" value="{{ form.zodiac }}" autocomplete="off">
+      </label>
+      <label>电话（选填）
+        <input name="phone" maxlength="50" inputmode="tel" value="{{ form.phone }}" autocomplete="off">
+      </label>
+    </div>
+
+    <label>性格备注（选填，最多 500 字）
+      <textarea name="personality" rows="4" maxlength="500">{{ form.personality }}</textarea>
+    </label>
+
+    <div class="inline-form">
+      <button type="submit">创建人物</button>
+      <a class="button-link secondary" href="/life/people">取消并返回列表</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

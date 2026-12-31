@@ -1,0 +1,59 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">模型授权</p>
+  <h2>
+    {% if existing_job %}任务已创建
+    {% elif grant.status == 'CONFIRMED' %}已确认，等待创建任务
+    {% elif grant.status == 'CONSUMED' %}已用于创建任务
+    {% else %}授权{{ grant.status }}{% endif %}
+  </h2>
+  <p class="muted">
+    {% if grant.budget_state == 'RESERVED' %}测试额度已预留，但模型尚未执行。
+    {% elif grant.budget_state == 'CONSUMED' %}本次授权已用于创建任务，不代表模型调用成功。
+    {% else %}当前预算状态：{{ grant.budget_state }}。{% endif %}
+  </p>
+</section>
+
+<section class="card">
+  <dl class="status-list">
+    <div><dt>处理内容</dt><dd>{{ grant.record_count }} 条</dd></div>
+    <div><dt>整理方式</dt><dd>{{ {'FACT_EXTRACT':'事实候选整理','STYLE_REWRITE':'风格候选改写','KNOWLEDGE_ORGANIZE':'知识建议整理'}.get(grant.action, grant.action) }}</dd></div>
+    <div><dt>授权状态</dt><dd>{{ {'PREVIEW':'待确认','CONFIRMED':'已确认','CONSUMED':'已创建任务','EXPIRED':'已过期'}.get(grant.status, grant.status) }}</dd></div>
+    <div><dt>过期时间（UTC）</dt><dd>{{ grant.expires_at.isoformat() }}</dd></div>
+  </dl>
+
+  {% if existing_job %}
+  <div class="button-row">
+    <a class="button-link" href="/analysis/jobs/{{ existing_job.id }}">查看处理任务</a>
+    <a class="button-link secondary" href="/organize/daily">返回整理页</a>
+  </div>
+  {% elif grant.status == 'CONFIRMED' or grant.status == 'PREVIEW' %}
+  <form method="post" action="/analysis/grants/{{ grant.id }}/review" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="fingerprint" value="{{ grant.request_fingerprint }}">
+    <input type="hidden" name="confirm_key" value="{{ confirm_key }}">
+    <input type="hidden" name="job_key" value="{{ job_key }}">
+    <div class="button-row">
+      <button type="submit">{% if grant.status == 'PREVIEW' %}确认并开始整理{% else %}创建处理任务{% endif %}</button>
+      <a class="button-link secondary" href="/organize/daily">返回整理页</a>
+    </div>
+  </form>
+  <p class="field-help">任务创建后只会排队，不会自动运行；仍需你显式启动 Worker。</p>
+  {% else %}
+  <p><a class="button-link" href="/organize/daily">返回整理页</a></p>
+  {% endif %}
+</section>
+
+<details class="technical-details">
+  <summary>技术详情（排障用）</summary>
+  <dl class="detail-grid">
+    <dt>授权 ID</dt><dd><code>{{ grant.id }}</code></dd>
+    <dt>内部状态</dt><dd>{{ grant.status }} / {{ grant.budget_state }}</dd>
+    <dt>模型范围</dt><dd><code>{{ grant.provider }} / {{ grant.model }}</code></dd>
+    <dt>结构版本</dt><dd><code>{{ grant.schema_version }}</code></dd>
+    <dt>请求指纹</dt><dd><code class="hash-code">{{ grant.request_fingerprint }}</code></dd>
+  </dl>
+  <p class="muted">此页只保存版本与哈希，不保存或展示记录正文。</p>
+</details>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "shell.html" %}
+{% from "_macros/date_inputs.html" import date_selects %}
+{% block title %}数据导出 · Memory Agent{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">数据导出</p>
+      <h1>先预览范围，再生成 ZIP</h1>
+      <p class="muted">支持按板块和日期范围导出，也保留单日导出与最多 50 条显式记录导出。导出包含原话、当前正式版（如有）、时间、来源关联、知识条目和模型运行元数据；不包含严格私密记录、已丢弃草稿、旧确认版、完整提示词或密钥。</p>
+    </div>
+  </div>
+
+  <form method="post" action="/exports/preview" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="field">
+      <label for="export-scope-type">导出范围</label>
+      <select id="export-scope-type" name="scope_type">
+        <option value="SECTION_RANGE" selected>按板块和日期范围</option>
+        <option value="DAY">单日（UTC+8 记录日）</option>
+        <option value="RECORDS">显式记录 ID（每行一个，最多 50 条）</option>
+      </select>
+    </div>
+
+    <fieldset class="field export-section-fields">
+      <legend>板块范围</legend>
+      <div class="checkbox-grid">
+        <label class="checkbox-row">
+          <input type="checkbox" name="sections" value="DAILY" checked>
+          <span>每日小记</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="sections" value="RECALL" checked>
+          <span>回忆拾取</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="sections" value="KNOWLEDGE" checked>
+          <span>知识目录</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="export-format">文件格式</label>
+      <select id="export-format" name="export_format">
+        <option value="MARKDOWN" selected>Markdown（按板块生成 .md）</option>
+        <option value="CSV">CSV（Excel 可直接打开，含 UTF-8 BOM）</option>
+        <option value="JSON">JSON（结构化数据 export.json）</option>
+      </select>
+    </div>
+
+    <fieldset class="field">
+      <legend>日期范围（留空表示不限开始/结束日期）</legend>
+      <div class="date-range-grid">
+        <div>
+          <span class="field-label">开始日期</span>
+          {{ date_selects(date_from_field) }}
+        </div>
+        <div>
+          <span class="field-label">结束日期</span>
+          {{ date_selects(date_to_field) }}
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="export-record-day">单日记录日（仅“单日”范围使用）</label>
+      <input id="export-record-day" type="date" name="record_day">
+    </div>
+
+    <div class="field">
+      <label for="export-record-ids">记录 ID（仅“显式记录 ID”范围使用）</label>
+      <textarea id="export-record-ids" name="record_ids" rows="6" placeholder="每行一个完整 record_id"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn primary" type="submit">预览导出范围</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

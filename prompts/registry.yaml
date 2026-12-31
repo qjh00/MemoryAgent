@@ -1,0 +1,242 @@
+registry_version: 1
+prompts:
+  - prompt_id: memory.fact.extract
+    version: v1
+    file: memory.fact.extract.v1.md
+    schema_version: fact-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 2ce736f727b054fc27d7e97f1f5818d3151e7f02edc24e3e86a3dd103fcb73d7
+    changelog: "T10 合成事实候选 v1：保留不确定时间、多事件和精确原文证据；v2 held-out 11 案全绿后降级为 deprecated"
+    updated_at: "2026-12-14"
+    allowed_variables: []
+  - prompt_id: memory.fact.extract
+    version: v2
+    file: memory.fact.extract.v2.md
+    schema_version: fact-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: a0b25f99b8e7e1b5989c573ced8955ce5551239f6ae3276a946f600ce816025d
+    changelog: "V02 事实契约澄清：event_key 必填唯一、time 枚举/date/不确定性/示例、禁止 candidate_id 与 evidence.text 等额外字段；held-out 16 案 r02 结构有效率 56.25%（9/16），缺 time.text 非空约束与 unresolved 数组类型约束"
+    updated_at: "2026-12-17"
+    allowed_variables: []
+  - prompt_id: memory.fact.extract
+    version: v3
+    file: memory.fact.extract.v3.md
+    schema_version: fact-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 5b7f0660b233c9ca6350d4207d696e2cf3451acd89501d134ef69497074296b4
+    changelog: "V03 契约补全：time.text 非空约束（UNKNOWN 时填'时间不明'）、unresolved 始终为数组类型；held-out 16 案 r02 从 56.25% 升至目标 80%+"
+    updated_at: "2026-12-17"
+    allowed_variables: []
+  - prompt_id: memory.fact.extract
+    version: v4
+    file: memory.fact.extract.v4.md
+    schema_version: fact-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: c7b559108bbe82a21289a8439367db464e21bdfa45f448f89070fb3113c626a7
+    changelog: "V04 新增 time.duration 可空字符串字段（原文有时长描述时填写，如'半小时'、'一下午'）；对应 FactTime schema 扩展；heldout 16 集 real 评测（2026-12-18）结构有效率 18.75%（3/16），根因为 Prompt 第 22 行 time 契约说'四个字段'且 duration 描述段末尾未明确嵌套位置，模型把 duration 放在 candidate 顶层（extra=forbid 拒绝）；v5 修复"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.fact.extract
+    version: v5
+    file: memory.fact.extract.v5.md
+    schema_version: fact-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: db3d213d702178d80c6b4e9b88aa78b48e71fd0df8ad8df44246360265a8ecee
+    changelog: "V05 修复 v4 duration 位置歧义：time 契约明确'五个字段'（含 duration）+ duration 必须在 time 对象内不得在 candidate 顶层 + 完整 JSON 示例展示嵌套结构 + 字段边界澄清明确 candidate 顶层禁止 duration。修复目标：heldout 16 集结构有效率从 18.75% 回升到 v3 的 81.25% 以上。"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.knowledge.organize
+    version: v1
+    file: memory.knowledge.organize.v1.md
+    schema_version: knowledge-suggestion-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 0ac35a6511ed45dd48b89f9afce99d058393f5f7b0b8c957ff9c148fee562512
+    changelog: "T22 知识整理建议 v1：只建议类型、标签和来源，不返回或改写正文；phase9-full32 8/8 0% FIELD_INVALID，根因为 source 自由发挥 3 种结构 + topic_tags 变体"
+    updated_at: "2026-12-14"
+    allowed_variables: []
+  - prompt_id: memory.knowledge.organize
+    version: v2
+    file: memory.knowledge.organize.v2.md
+    schema_version: knowledge-suggestion-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 39eb632f15e47749a05fa4b33bb38aebb78ff82d069d1048783e044054f6f788
+    changelog: "V02 补全 source 嵌套结构精确声明（6 字段 JSON）+ tags 字段名约束 + knowledge_type/origin_class 枚举前置；phase9-full32 8/8 0% FIELD_INVALID → 目标 80%；Q13 盲评（2026-12-18）K05 CRITICAL=1（tags 出现与原文语义相反的'到访'——原文是'不等于到过岸边'的否定）、K01/K02 tags 太杂需精简，v3 修复"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.knowledge.organize
+    version: v3
+    file: memory.knowledge.organize.v3.md
+    schema_version: knowledge-suggestion-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 01665dd4c6ebeb8037aeca839889fa1b9545359d04c69113e5812ae37c2eda61
+    changelog: "V03 修复 Q13 CRITICAL：新增 tags 语义边界契约——不得出现与原文语义相反/未提及的概念词，原文否定语义不得反转为肯定；tags 通常 3-5 个精炼，避免堆砌琐碎细节。修复目标：K05 否定语义反转问题消失、K01/K02 tags 更精炼。"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.knowledge.organize
+    version: v4
+    file: memory.knowledge.organize.v4.md
+    schema_version: knowledge-suggestion-v2
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: a9745f587dfdc6d551b8bd3ccdc9636e31bc52a35ad97a07ef7605a4eb8c1e84
+    changelog: "R3 v4：知识三类（BOOK_EXCERPT/LIFE_INSIGHT/COPYWRITING），source 仅保留 title/author 两个选填字段，schema 升为 knowledge-suggestion-v2；保留 v3 的 tags 语义边界与反注入约束；R3.1 经负责人批准将 active 切换至 v5 后保留为 deprecated 用于回滚。"
+    updated_at: "2026-12-22"
+    allowed_variables: []
+  - prompt_id: memory.knowledge.organize
+    version: v5
+    file: memory.knowledge.organize.v5.md
+    schema_version: knowledge-suggestion-v2
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 6eaa53ffaaf4b9e8cb1991f96e4b9816121ca94ded0a47bfc1b4d683f9abd33b
+    changelog: "R3.1 v5 经负责人批准设为 active：明确三类判定顺序，修复 K04、K06 类型误判；真实配对复评类型/origin/来源 100%，新边界 42/42、单次全规则 63/66；旧 K06 tags_any 0/3 词表差异经负责人接受，不继续优化；v4 保留 deprecated 用于回滚。"
+    updated_at: "2026-12-22"
+    allowed_variables: []
+  - prompt_id: memory.style.baimiao
+    version: v1
+    file: memory.style.baimiao.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 241b3b384a6b8776739198ccdeb844a32a7f731dc3240f400e952906baa92c6a
+    changelog: "T18 白描候选 v1：克制清晰，不补写事实；phase9-full32 8/8 0% SCHEMA_MISMATCH，根因为 schema_version 字段缺失"
+    updated_at: "2026-12-14"
+    allowed_variables: []
+  - prompt_id: memory.style.baimiao
+    version: v2
+    file: memory.style.baimiao.v2.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 86958c0f69bd9ef0f28e0816f547f1d0d14668515dde2d5cec4c53ce491d5b1b
+    changelog: "V02 补全 style-candidate-v1 schema_version 契约；phase9-full32 8/8 0% SCHEMA_MISMATCH → 目标 80%"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.style.xini
+    version: v1
+    file: memory.style.xini.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 78498c1fe2ce5338fabb7e9f117ff48d8077943109d07aaa526801275b3415a5
+    changelog: "T18 细腻候选 v1：保留边界，不虚构细节；phase9-full32 8/8 0% SCHEMA_MISMATCH"
+    updated_at: "2026-12-14"
+    allowed_variables: []
+  - prompt_id: memory.style.xini
+    version: v2
+    file: memory.style.xini.v2.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 7fc11d45ed7c624b2abcc0fc1b93871962a36bcb31a529e46657a722cc922875
+    changelog: "V02 补全 style-candidate-v1 schema_version 契约；phase9-full32 8/8 0% SCHEMA_MISMATCH → 目标 80%"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.style.youmo
+    version: v1
+    file: memory.style.youmo.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: bc7237437d1cf0fb0f3f49b714464e40c12c4d3700c966219d37fcf65499ecf0
+    changelog: "T18 幽默候选 v1：温和不嘲笑，沉重内容需人工判断；phase9-full32 8/8 0% SCHEMA_MISMATCH"
+    updated_at: "2026-12-14"
+    allowed_variables: []
+  - prompt_id: memory.style.youmo
+    version: v2
+    file: memory.style.youmo.v2.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 970322792155420d063a3f2eb4ea9969c9d582c0f233406b562a05f38eea6df0
+    changelog: "V02 补全 style-candidate-v1 schema_version 契约；phase9-full32 8/8 0% SCHEMA_MISMATCH → 目标 80%"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.style.shiyi
+    version: v1
+    file: memory.style.shiyi.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: 248133423e78764833e1e82adf21716eb590042042fe62809e925740799d2ee3
+    changelog: "T18 诗意候选 v1：克制意象，不抄袭或补写事实；phase9-full32 8/8 0% SCHEMA_MISMATCH"
+    updated_at: "2026-12-14"
+    allowed_variables: []
+  - prompt_id: memory.style.shiyi
+    version: v2
+    file: memory.style.shiyi.v2.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: ee1edfac3a8b8e050fbc0af7b6b7d0d8e0c1b96988065eecb6c38cac6d37d2e8
+    changelog: "V02 补全 style-candidate-v1 schema_version 契约；phase9-full32 8/8 0% SCHEMA_MISMATCH → 目标 80%"
+    updated_at: "2026-12-18"
+    allowed_variables: []
+  - prompt_id: memory.style.jianjie
+    version: v1
+    file: memory.style.jianjie.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: c7ac7b7411cb1595aef781ec9de223b839627ffd001ef621482388df9b8a71e1
+    changelog: "R2-A 简洁风格 v1：简短直接、信息密度高、删除冗余修饰；不补写原文没有的信息；与 Baimiao/Xini/Youmo/Shiyi 共用 style-candidate-v1 schema"
+    updated_at: "2026-12-19"
+    allowed_variables: []
+  - prompt_id: memory.style.shenchen
+    version: v1
+    file: memory.style.shenchen.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 587c3ccacd467416732c437e7ab6a54bc22e6377a9f1aa12fdc160e5d8baaafe
+    changelog: "R2-A 深沉风格 v1：庄重内省、凝练克制；允许少量内省性收尾句（不超过 15% 且不引入新事实）；沉重类原文保持严肃克制；与 Baimiao/Xini/Youmo/Shiyi 共用 style-candidate-v1 schema"
+    updated_at: "2026-12-19"
+    allowed_variables: []
+  - prompt_id: memory.style.hanxu
+    version: v1
+    file: memory.style.hanxu.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: c7eb9b957f3cd2bf040f5214322388db90b534ffa1a0a9932a070f6f4a4466e9
+    changelog: "R2-A 含蓄风格 v1：言外有意、点到为止、留白不直说；保留核心事实但用暗示留白表达，不改变事实本身；原文直接陈述不必强行含蓄"
+    updated_at: "2026-12-19"
+    allowed_variables: []
+  - prompt_id: memory.style.wenrou
+    version: v1
+    file: memory.style.wenrou.v1.md
+    schema_version: style-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 2da042097e5c4b4c07768e3f0edf83a309b00a5bbcce73710c886e49dde9912d
+    changelog: "R2-A 温柔风格 v1：温暖柔和、体贴关怀；适用于亲情/友情/照顾陪伴类；沉重类原文温柔降级为平静克制；不凭空加安慰性判断"
+    updated_at: "2026-12-19"
+    allowed_variables: []
+  - prompt_id: memory.biography.stage
+    version: v1
+    file: memory.biography.stage.v1.md
+    schema_version: biography-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: deprecated
+    sha256: d788074494938eca4e67c37f8e47354fe1aa87deff3cc53c408734d861ccdc4d
+    changelog: "R2-D 阶段传记长文 v1：多条档案合成一篇连贯 Markdown 长文；只从输入档案素材组织叙述；保留 uncertainty_items；schema_version=biography-candidate-v1；三个必填字段 markdown + uncertainty_note + schema_version。2026-12-20 真实评测 10 条 7/10 结构有效，暴露素材稀少时模型偷懒短输出问题，v2 升级 active 后降级。"
+    updated_at: "2026-12-20"
+    allowed_variables: []
+  - prompt_id: memory.biography.stage
+    version: v2
+    file: memory.biography.stage.v2.md
+    schema_version: biography-candidate-v1
+    model_family: deterministic-json-capable-test-model
+    status: active
+    sha256: 22fecd7f712af6b8ceded7ac3c8fee0b3549ee8f48de91cac06280079688d4ba
+    changelog: "V02 解决输出长度稳定性问题：删除 v1 中'不硬性凑字数'的懒许可，明确'最低不少于 400 字'；新增长度展开策略小节（场景化细节/衔接过渡句/心理外推）解决碎片密集素材 case；新增段落结构引导（至少 3 段）；保持三层 schema 契约不变。预期结构有效率从 70% 回升到 100%。"
+    updated_at: "2026-12-20"
+    allowed_variables: []

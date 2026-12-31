@@ -1,0 +1,88 @@
+{% extends "shell.html" %}
+{% block title %}搜索原话{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">SEARCH / 仅搜索当前原话</p>
+  <h2>查找已经记录的内容</h2>
+  <p class="muted">按连续文字查找，不做语义联想；支持类型、隐私和 UTC+8 记录日范围。AI 草稿、正式档案和任务状态尚未接入搜索。</p>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <form method="get" action="/search" class="stack-form search-form">
+    <label for="search-q">关键词</label>
+    <input id="search-q" name="q" type="search" maxlength="200" value="{{ q }}" placeholder="例如：小学、午饭、书名中的一句话">
+    <div class="filter-grid">
+      <div>
+        <label for="search-kind">类型</label>
+        <select id="search-kind" name="kind">
+          {% for value, label in [('ALL','全部类型'), ('UNCLASSIFIED','未分类'), ('MEMORY','人生记忆'), ('KNOWLEDGE','知识')] %}
+          <option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="search-privacy">隐私</label>
+        <select id="search-privacy" name="privacy">
+          {% for value, label in [('ALL','全部隐私级别'), ('EXCLUDE_STRICT','排除严格私密'), ('ONLY_STRICT','仅严格私密')] %}
+          <option value="{{ value }}" {% if privacy == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="search-from">记录日起</label>
+        <input id="search-from" name="date_from" type="date" value="{{ date_from }}">
+      </div>
+      <div>
+        <label for="search-to">记录日止</label>
+        <input id="search-to" name="date_to" type="date" value="{{ date_to }}">
+      </div>
+    </div>
+    <div class="button-row">
+      <button type="submit">搜索</button>
+      <a class="button-link secondary" href="/search">清除条件</a>
+    </div>
+  </form>
+</section>
+
+{% if result %}
+<section class="card" aria-live="polite">
+  {% if result.searched %}
+  <div class="section-heading">
+    <h2>搜索结果</h2>
+    <span class="muted">共 {{ result.total }} 条 · 第 {{ result.page }} 页</span>
+  </div>
+  {% endif %}
+
+  {% if not result.searched and not error %}
+    {% if result.has_any_records %}
+    <div class="empty-state"><h3>输入关键词开始查找</h3><p>也可以只选择类型、隐私或记录日范围进行筛选。空白搜索不会列出全部正文。</p></div>
+    {% else %}
+    <div class="empty-state"><h3>输入关键词开始查找</h3><p>当前还没有任何原话记录。先去今日页保存一段文字，或完成飞书捕获后再来查找。</p><p><a href="/">去记录第一条</a></p></div>
+    {% endif %}
+  {% elif result.searched and result.items %}
+  <div class="record-list">
+    {% set kind_labels = {'UNCLASSIFIED':'未分类', 'MEMORY':'人生记忆', 'KNOWLEDGE':'知识'} %}
+    {% for item in result.items %}
+    <article class="record-list-item">
+      <div class="record-meta">
+        <span>原话 · {{ kind_labels.get(item.record.record_kind, item.record.record_kind) }}</span>
+        {% if item.record.privacy_level == 'STRICT' %}<span class="privacy-badge">严格私密</span>{% endif %}
+      </div>
+      <p class="record-excerpt">{{ item.excerpt }}</p>
+      <p class="field-help">记录日 {{ item.record.record_date }} · 事件时间：{% if item.record.event_time_precision == 'UNKNOWN' %}未知{% else %}{{ item.record.event_time_value or item.record.event_time_text or '已设置' }}{% endif %}</p>
+      <a href="/records/{{ item.record.id }}">查看原话与详情</a>
+    </article>
+    {% endfor %}
+  </div>
+  <nav class="pagination" aria-label="搜索结果分页">
+    {% if previous_url %}<a href="{{ previous_url }}">上一页</a>{% endif %}
+    {% if next_url %}<a href="{{ next_url }}">下一页</a>{% endif %}
+  </nav>
+  {% elif result.searched %}
+  <div class="empty-state">
+    <h3>没有找到符合当前条件的内容</h3>
+    <p>可以缩短关键词、检查文字或放宽筛选。无结果不表示记录已被删除，也不会生成 AI 答案。</p>
+    <p><a href="/search">清除搜索条件</a></p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

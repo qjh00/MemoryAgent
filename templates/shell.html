@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block body %}
+{% set amap = {
+  'today': 'record_daily',
+  'search': 'display_daily',
+  'calendar': 'display_daily',
+  'knowledge': 'organize_knowledge',
+  'styles': 'organize_daily',
+  'people': 'life_people',
+  'biography': 'life_biography',
+  'settings': 'manage_security'
+} %}
+{% set current = amap.get(active, active) %}
+<header class="topbar">
+  <div>
+    <p class="eyebrow">拾忆</p>
+    <h1>{{ page_title }}</h1>
+  </div>
+  <form method="post" action="/logout" class="inline-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <button class="secondary" type="submit">退出</button>
+  </form>
+</header>
+<div class="app-layout">
+  <aside class="side-nav" aria-label="主导航">
+    <p class="nav-group-label">记录</p>
+    <a href="/" {% if current == 'record_daily' %}aria-current="page"{% endif %}>每日小记</a>
+    <a href="/record/recall" {% if current == 'record_recall' %}aria-current="page"{% endif %}>回忆拾取</a>
+    <a href="/record/knowledge" {% if current == 'record_knowledge' %}aria-current="page"{% endif %}>知识目录</a>
+
+    <p class="nav-group-label">整理</p>
+    <a href="/organize/classify" {% if current == 'organize_classify' %}aria-current="page"{% endif %}>消息分类</a>
+    <a href="/organize/daily" {% if current == 'organize_daily' %}aria-current="page"{% endif %}>每日小记整理</a>
+    <a href="/organize/recall" {% if current == 'organize_recall' %}aria-current="page"{% endif %}>回忆拾取整理</a>
+    <a href="/organize/knowledge" {% if current == 'organize_knowledge' %}aria-current="page"{% endif %}>知识目录整理</a>
+
+    <p class="nav-group-label">人生</p>
+    <a href="/life/people" {% if current == 'life_people' %}aria-current="page"{% endif %}>人物</a>
+    <a href="/life/biography" {% if current == 'life_biography' %}aria-current="page"{% endif %}>人生传记</a>
+
+    <p class="nav-group-label">展示</p>
+    <a href="/display/daily" {% if current == 'display_daily' %}aria-current="page"{% endif %}>每日小记</a>
+    <a href="/display/recall" {% if current == 'display_recall' %}aria-current="page"{% endif %}>回忆拾取</a>
+    <a href="/display/knowledge" {% if current == 'display_knowledge' %}aria-current="page"{% endif %}>知识目录</a>
+
+    <p class="nav-group-label">管理</p>
+    <a href="/exports" {% if current == 'exports' %}aria-current="page"{% endif %}>导出</a>
+    <a href="/manage/privacy" {% if current == 'manage_privacy' %}aria-current="page"{% endif %}>隐私</a>
+    <a href="/manage/security" {% if current == 'manage_security' %}aria-current="page"{% endif %}>安全</a>
+  </aside>
+  <main id="main-content" class="content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<nav class="bottom-nav" aria-label="移动主导航">
+  <a href="/" {% if current in ['record_daily', 'record_recall', 'record_knowledge'] %}aria-current="page"{% endif %}><span>记录</span></a>
+  <a href="/organize/classify" {% if current in ['organize_classify', 'organize_daily', 'organize_recall', 'organize_knowledge'] %}aria-current="page"{% endif %}><span>整理</span></a>
+  <a href="/life/people" {% if current in ['life_people', 'life_biography'] %}aria-current="page"{% endif %}><span>人生</span></a>
+  <a href="/display/daily" {% if current in ['display_daily', 'display_recall', 'display_knowledge'] %}aria-current="page"{% endif %}><span>展示</span></a>
+  <a href="/exports" {% if current in ['exports', 'manage_privacy', 'manage_security'] %}aria-current="page"{% endif %}><span>管理</span></a>
+</nav>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">数据删除 · 无回收站</p>
+  <h2>{{ section_label }} · 先预览，再明确确认</h2>
+  <p class="muted">本入口只删除「{{ section_label }}」范围内的记录，不能删除其他板块数据。{% if section in ['daily', 'recall'] %}“只删正式档案”仅限有正式档案的回忆/日记记录。{% else %}本板块不支持“只删正式档案”。{% endif %}“删除原话及关联”会移除当前界面中的原话、草稿、事实候选和正式档案；删除后不能从回收站恢复，旧备份中的副本也不代表已立即消失。</p>
+  <form method="post" action="/deletions/preview">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="section" value="{{ section }}">
+    <label>删除对象<select name="mode"><option value="RECORD">原话及全部 AI/档案关联</option><option value="ARCHIVE">仅当前正式档案</option></select></label>
+    <label>范围<select name="scope_type"><option value="DAY">单个记录日（UTC+8）</option><option value="RECORDS">显式记录 ID（每行一个，最多 500）</option><option value="ALL">我的全部未删除记录</option></select></label>
+    <label>记录日<input type="date" name="record_day"></label>
+    <label>记录 ID<textarea name="record_ids" rows="6"></textarea></label>
+    <button type="submit">预览删除影响</button>
+  </form>
+  <p class="muted">飞书消息、你下载的 ZIP、纸张以及已发送给模型的内容需要分别在对应平台处理，本系统不会声称已删除那些副本。</p>
+</section>
+{% endblock %}

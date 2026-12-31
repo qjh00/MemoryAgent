@@ -1,0 +1,21 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card danger-zone">
+  <p class="eyebrow">删除确认 · 不可恢复 · {{ section_label }}</p>
+  <h2>将影响 {{ preview.record_count }} 条记录、{{ preview.archive_count }} 份正式档案</h2>
+  <p>{{ preview.warning }}</p>
+  <p class="muted">本次删除限定在「{{ section_label }}」板块范围；取消不会改变任何数据。确认后，正常列表、搜索、审核、档案库和新导出不再显示这些内容；旧备份、SQLite 空闲页/WAL 和外部平台不在“立即彻底擦除”承诺内。</p>
+  <form method="post" action="/deletions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="section" value="{{ section }}">
+    <input type="hidden" name="scope_type" value="{{ scope_type }}">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <input type="hidden" name="record_day" value="{{ record_day }}">
+    <input type="hidden" name="record_ids" value="{{ record_ids }}">
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    {% if scope_type == 'ALL' %}<label>高影响确认：请输入“删除全部”<input name="confirmation" autocomplete="off" required></label>{% endif %}
+    <button class="danger" type="submit">我理解无回收站，确认删除</button>
+    <a class="button-link secondary" href="/deletions?section={{ section }}">取消并返回</a>
+  </form>
+</section>
+{% endblock %}

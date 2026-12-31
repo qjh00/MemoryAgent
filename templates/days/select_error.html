@@ -1,0 +1,30 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">本次尚未保存</p>
+  <h2>采用这版风格前，请确认替换审核草稿</h2>
+  <div class="notice error" role="alert">
+    <strong>原因代码：{{ error_code }}</strong>
+    <p>你准备采用的文本与当前审核草稿不同。勾选下方确认后才会替换草稿；这仍然不会直接生成或覆盖正式档案。</p>
+  </div>
+  <form method="post" action="/days/{{ day }}/select{% if navigate == 'next' %}?navigate=next{% endif %}" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="confirm">
+    <input type="hidden" name="record_id" value="{{ record_id }}">
+    <input type="hidden" name="version" value="{{ version }}">
+    <input type="hidden" name="confirm_key" value="{{ confirm_key }}">
+    <input type="hidden" name="candidate_id" value="{{ candidate_id }}">
+    {% if calm == '1' %}<input type="hidden" name="calm" value="1">{% endif %}
+    {% if acknowledge_overwrite == 'yes' %}<input type="hidden" name="acknowledge_overwrite" value="yes">{% endif %}
+    {% if preserve_unknown == 'yes' %}<input type="hidden" name="preserve_unknown" value="yes">{% endif %}
+    <label for="retry-text">本次准备保留的文本</label>
+    <textarea id="retry-text" name="text" rows="10" required>{{ text }}</textarea>
+    <label><input type="checkbox" name="acknowledge_replace" value="yes" required> 我确认用这版风格文本替换当前尚未确认的审核草稿</label>
+    <p class="field-help">如果下方还出现“覆盖当前档案”或“保留未解决项”的提示，仍需按原规则另行确认；本次失败没有跳到其他记录。</p>
+    <div class="button-row">
+      <button type="submit">确认替换并继续</button>
+      <a class="button-link secondary" href="{{ detail_url }}">返回当前记录核对</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

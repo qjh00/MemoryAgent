@@ -1,0 +1,51 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">记录日 · UTC+8</p>
+  <h2>{{ day }} 的记录</h2>
+  <p class="muted">这里按“记下这件事的日期”归组，不按未知的事件日期重排。跨日补记仍属于记录日。</p>
+</section>
+<nav class="button-row day-navigation" aria-label="切换记录日">
+  <a class="button-link secondary" href="/days/{{ previous_day }}{% if selected_status %}?status={{ selected_status }}{% endif %}">← 前一天</a>
+  <a class="button-link secondary" href="/calendar">最近记录日</a>
+  <a class="button-link secondary" href="/days/{{ next_day }}{% if selected_status %}?status={{ selected_status }}{% endif %}">后一天 →</a>
+  <a class="button-link secondary" href="/library">已确认档案库</a>
+</nav>
+
+<section class="card">
+  <div class="section-heading">
+    <h3>当天处理状态</h3>
+    <a href="/days/{{ day }}/compare">逐条核对这一天</a>
+  </div>
+  <div class="status-grid">
+    {% for key, label in labels.items() %}
+    <a class="status-card" href="/days/{{ day }}?status={{ key }}">
+      <strong>{{ counts[key] }}</strong><span>{{ label }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% if selected_status %}<p>当前筛选：{{ labels[selected_status] }} · <a href="/days/{{ day }}">清除状态筛选</a></p>{% endif %}
+</section>
+{% if total == 0 and not selected_status %}
+<section class="card"><h3>这一天还没有记录</h3><p>可以返回今日记录一条新的原话。</p><a class="button-link" href="/">返回今日</a></section>
+{% elif total == 0 %}
+<section class="card"><h3>这个状态下没有记录</h3><p>数量与筛选结果均为 0；这不代表当天没有其他状态的记录。</p></section>
+{% else %}
+<section class="record-list">
+  {% for row in rows %}
+  {% set record = row[0] %}
+  {% set status = row.review_status %}
+  <article class="card record-item">
+    <div class="record-meta"><span class="badge">{{ labels[status] }}</span><span>事件时间：{{ record.event_time_text or record.event_time_value or '未知' }}</span></div>
+    {% if status == 'CONFIRMED' %}
+      <h3><a href="/archives/{{ record.id }}">查看当前确认版</a></h3>
+      <p>当前档案只读；原话仍独立保留。</p>
+    {% else %}
+      <h3><a href="/reviews/{{ record.id }}">核对草稿</a></h3>
+    {% endif %}
+    <details><summary>查看原话与来源信息</summary><p class="original-text">{{ record.current_text }}</p><p class="muted">记录日 {{ record.record_date }} · 内容版本 {{ record.content_version }}</p></details>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

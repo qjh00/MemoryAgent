@@ -1,0 +1,43 @@
+{% extends "shell.html" %}
+{% block content %}
+{% if active == 'settings' %}
+<section class="card">
+  <h3>我的档案库</h3>
+  <p>只查看已确认的当前正式档案；草稿、稍后和拒绝内容仍从逐日整理进入。</p>
+  <div class="button-row">
+    <a class="button-link" href="/library">打开档案库</a>
+    <a class="button-link secondary" href="/calendar">逐日整理</a>
+    <a class="button-link secondary" href="/exports">数据导出</a>
+  </div>
+</section>
+{% endif %}
+<section class="card">
+  <p class="eyebrow">{{ eyebrow }}</p>
+  <h2>{{ heading }}</h2>
+  <p class="muted">{{ description }}</p>
+  {% if active in ['calendar', 'knowledge'] %}
+  <p class="notice">当前状态：该模块尚未接入，不展示虚构记忆记录。</p>
+  {% endif %}
+  <div class="empty-state">
+    <strong>{{ empty_title }}</strong>
+    <p>{{ empty_detail }}</p>
+  </div>
+</section>
+{% if active == 'settings' %}
+<section class="card">
+  <h2>安全与隐私</h2>
+  <dl class="status-list">
+    <div><dt>Web 登录与会话</dt><dd>已启用基础会话保护</dd></div>
+    <div><dt>CSRF 防护</dt><dd>登录和状态变更表单已启用</dd></div>
+    <div><dt>应用锁 / PIN / 生物识别</dt><dd>未提供（Q10 尚未批准）</dd></div>
+    <div><dt>数据库静态加密</dt><dd>未提供</dd></div>
+    <div><dt>飞书文字入口</dt><dd>{% if feishu_configured %}已配置；G-A 离线适配已实现，真实长连接与账号权限待 G-B 验证，当前不显示“已连接”{% else %}未配置或未启用；不会接收飞书消息{% endif %}</dd></div>
+    <div><dt>通知内容隐藏</dt><dd>未提供；飞书确认回复不回显正文</dd></div>
+    <div><dt>HTTPS 与安全响应头</dt><dd>基础 CSP/防嵌入等响应头已启用；HTTPS、公网部署与完整 E09 尚未验收</dd></div>
+  </dl>
+  <p><a class="button-link" href="/settings/privacy">查看完整隐私与安全边界</a></p>
+  <p class="muted">会话有效期为 7 天，访问页面不会自动续期。注销后当前会话立即失效。</p>
+  <p><a href="/knowledge">进入知识库占位页</a></p>
+</section>
+{% endif %}
+{% endblock %}

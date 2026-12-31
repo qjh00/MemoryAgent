@@ -1,0 +1,32 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">管理板块 · 安全</p>
+  <h2>登录密码与闲置锁</h2>
+  <p class="section-intro">当前单用户登录：连续 {{ idle_lock_minutes }} 分钟（3 小时）未操作后需要重新验证登录密码。修改密码需要先输入当前密码，并会撤销其他已登录会话；当前会话保留。</p>
+  {% if password_changed %}<div class="notice" role="status">登录密码已修改；其他会话已撤销，当前会话继续有效。</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/manage/security/password" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <label>当前密码<input name="current_password" type="password" autocomplete="current-password" required></label>
+    <label>新密码（至少 12 位）<input name="new_password" type="password" autocomplete="new-password" required minlength="12" maxlength="1024"></label>
+    <label>再次输入新密码<input name="confirm_password" type="password" autocomplete="new-password" required minlength="12" maxlength="1024"></label>
+    <button type="submit">修改登录密码</button>
+  </form>
+</section>
+
+<section class="card">
+  <h3>飞书接入状态</h3>
+  <p>真实长连接与账号权限待 G-B 验证；当前不显示“已连接”。</p>
+  <p class="muted">{{ '已填写飞书接收配置（仍不代表真实长连接已验证）' if feishu_enabled else '飞书接收配置未启用' }}。本页不显示应用密钥、允许的 open_id 或群 ID。</p>
+</section>
+
+<section class="card">
+  <h3>安全边界说明</h3>
+  <ul>
+    <li>会话绝对有效期与闲置锁由服务端配置控制；闲置锁默认 3 小时。</li>
+    <li>连续输错当前密码会触发短暂锁定，与登录失败共用计数。</li>
+    <li>严格私密内容查看与解除入口在 <a href="/manage/privacy">隐私管理</a>。</li>
+  </ul>
+</section>
+{% endblock %}

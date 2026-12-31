@@ -1,0 +1,86 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">未分类优先</p>
+  <h2>收件箱</h2>
+  <p class="section-intro">默认只显示未分类记录。整理结果（事实/风格/知识）需经 AI 候选 + 人工确认，不会自动写入档案库。</p>
+  {% if created %}<div class="notice" role="status">保存成功。请核对原文，并按需补充分类、私密级别和事件时间。</div>{% endif %}
+</section>
+
+<p class="result-count">共 {{ result.total }} 条；第 {{ result.page }} 页</p>
+{% if result.items %}
+<details class="card" style="padding:.75rem 1rem;margin-bottom:0">
+  <summary>展开筛选（类型 / 隐私 / 记录日）</summary>
+  <form method="get" action="/inbox" class="filter-form" style="margin-top:.75rem" id="filter-form">
+    <label>类型
+      <select name="kind">
+        {% for value, label in [('UNCLASSIFIED','未分类'), ('ALL','全部类型'), ('MEMORY','人生记忆'), ('KNOWLEDGE','知识')] %}
+        <option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>隐私
+      <select name="privacy">
+        {% for value, label in [('ALL','全部'), ('EXCLUDE_STRICT','排除严格私密'), ('ONLY_STRICT','只看严格私密')] %}
+        <option value="{{ value }}" {% if privacy == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>记录日（UTC+8）
+      <input type="date" name="date" value="{{ record_date }}">
+    </label>
+    <button type="submit" class="secondary">筛选</button>
+    <a class="filter-reset" href="/inbox">清除</a>
+  </form>
+</details>
+
+<form method="post" action="/analysis/grants/preview" id="inbox-grant-form">
+  <section class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="card-actions-top">
+      <button type="submit" style="min-width:14rem;font-size:1rem">下一步：核对已选内容</button>
+      <label>整理动作
+        <select name="action">
+          <option value="FACT_EXTRACT">事实候选（未分类/人生记忆）</option>
+          <option value="STYLE_REWRITE">风格候选（仅人生记忆）</option>
+          <option value="KNOWLEDGE_ORGANIZE">知识候选（仅知识）</option>
+        </select>
+      </label>
+    </div>
+  </section>
+<div class="record-list">
+  {% for record in result.items %}
+  <article class="card record-summary">
+    <label>
+      <input type="checkbox" name="record_ids" value="{{ record.id }}" {% if record.privacy_level == 'STRICT' %}disabled{% endif %}>
+      选择此记录
+    </label>
+    <div class="record-meta">
+      <span>{{ record.record_date }} 记录</span>
+      <span class="kind-badge">{{ {'UNCLASSIFIED':'未分类','MEMORY':'人生记忆','KNOWLEDGE':'知识'}[record.record_kind] }}</span>
+      {% if record.privacy_level == 'STRICT' %}<span class="privacy-badge">严格私密 · 不交给外部模型</span>{% endif %}
+    </div>
+    <p class="summary-text">{{ record.current_text[:120] }}{% if record.current_text|length > 120 %}…{% endif %}</p>
+    <a href="/records/{{ record.id }}">打开完整原文与元数据</a>
+  </article>
+  {% endfor %}
+</div>
+</form>
+<nav class="pagination" aria-label="收件箱分页">
+  {% if result.has_previous %}<a href="/inbox?{{ filter_query }}&page={{ result.page - 1 }}">上一页</a>{% endif %}
+  {% if result.has_next %}<a href="/inbox?{{ filter_query }}&page={{ result.page + 1 }}">下一页</a>{% endif %}
+</nav>
+{% elif result.total == 0 and kind == 'UNCLASSIFIED' and privacy == 'ALL' and not record_date and result.page == 1 %}
+<section class="card empty-state">
+  <strong>收件箱还是空的</strong>
+  <p>从今日页写下第一段文字。保存后会先进入未分类，不会自动变成人生记忆或知识。</p>
+  <a class="button-link" href="/">去记录</a>
+</section>
+{% else %}
+<section class="card empty-state">
+  <strong>没有符合当前筛选条件的记录</strong>
+  <p>可以切换类型、隐私或记录日，或清除筛选查看默认未分类列表。</p>
+  <a href="/inbox">清除筛选</a>
+</section>
+{% endif %}
+{% endblock %}

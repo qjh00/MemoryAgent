@@ -1,0 +1,59 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">人生记忆档案库</p>
+  <h2>只展示已确认的正式档案</h2>
+  <p class="section-intro">关键词只搜索原话和当前确认正文，不搜索已拒绝或稍后草稿，也不是语义搜索。</p>
+  <form method="get" action="/library" class="filter-form">
+    <label>关键词<input type="search" name="q" value="{{ q }}" maxlength="100"></label>
+    <label>状态<select name="status">
+      <option value="">全部状态</option>
+      {% for key, label in labels.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>记录日从<input type="date" name="date_from" value="{{ date_from }}"></label>
+    <button type="submit">筛选</button>
+    <a class="button-link secondary" href="/library">重置</a>
+    <details style="grid-column:1/-1;border-top:1px solid var(--border);margin-top:.5rem;padding-top:.75rem">
+      <summary style="cursor:pointer;font-size:.88rem;color:var(--muted)">高级筛选（事件日期 / 人物 / 知识关联）</summary>
+      <div class="filter-grid" style="margin-top:.65rem">
+        <label>记录日至<input type="date" name="date_to" value="{{ date_to }}"></label>
+        <label>事件日期从<input type="date" name="event_from" value="{{ event_from }}"></label>
+        <label>至<input type="date" name="event_to" value="{{ event_to }}"></label>
+        <label>已确认人物<select name="person_id">
+          <option value="">不限人物</option>
+          {% for person in people %}<option value="{{ person.id }}" {% if person_id == person.id %}selected{% endif %}>{{ person.display_name }}</option>{% endfor %}
+        </select></label>
+        <label>关联知识类型<select name="knowledge_type">
+          <option value="">不限知识</option>
+          {% for type in knowledge_types %}<option value="{{ type }}" {% if knowledge_type == type %}selected{% endif %}>{{ type }}</option>{% endfor %}
+        </select></label>
+      </div>
+    </details>
+  </form>
+  <p class="field-help">共 {{ total }} 条 · 第 {{ page }} 页（每页 50 条）。多条件按"同时满足"处理。</p>
+</section>
+{% if total == 0 and not q and not date_from and not date_to and not event_from and not event_to %}
+<section class="card"><h3>还没有符合条件的正式档案</h3><p>模型候选、待核对草稿和已拒绝内容不会自动进入这里。请先从任务或日视图完成人工确认。</p><a href="/">返回今日记录</a></section>
+{% elif total == 0 %}
+<section class="card"><h3>筛选没有结果</h3><p>这不等同于“没有档案”或“没有记录”；可以清空关键词或放宽日期范围。</p><a href="/library">重置筛选</a></section>
+{% else %}
+<section class="archive-timeline">
+  {% for row in rows %}
+  {% set record = row[0] %}
+  {% set row_status = row.review_status %}
+  <article class="card archive-entry">
+    <p class="record-meta"><strong>记录日 {{ record.record_date }}</strong><span>事件时间：{{ record.event_time_text or record.event_time_value or '未知' }}</span><span class="badge">{{ labels[row_status] }}</span></p>
+    {% if row_status == 'CONFIRMED' %}
+      <h3><a href="/archives/{{ record.id }}">{{ (row.archive_text or record.current_text)[:80] }}{% if (row.archive_text or record.current_text)|length > 80 %}…{% endif %}</a></h3>
+      <a href="/archives/{{ record.id }}">阅读当前确认版与来源</a>
+    {% else %}
+      <h3><a href="/reviews/{{ record.id }}">{{ record.current_text[:80] }}{% if record.current_text|length > 80 %}…{% endif %}</a></h3>
+      <a href="/reviews/{{ record.id }}">前往核对/处理</a>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% if has_next %}<p><a href="?q={{ q }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}&event_from={{ event_from }}&event_to={{ event_to }}&page={{ page + 1 }}">下一页</a></p>{% endif %}
+{% if page > 1 %}<p><a href="?q={{ q }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}&event_from={{ event_from }}&event_to={{ event_to }}&page={{ page - 1 }}">上一页</a></p>{% endif %}
+{% endblock %}

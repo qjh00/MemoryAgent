@@ -1,0 +1,126 @@
+{% extends "shell.html" %}
+{% block title %}隐私管理 · Memory Agent{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div>
+    <p class="eyebrow">隐私管理</p>
+    <h1>严格私密记录</h1>
+    <p class="muted">严格私密记录不会进入消息分类、整理板块、展示板块、人物、传记或普通导出；只有在本页通过密码一次解锁后才能查看。</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>安全能力边界</h2>
+  </div>
+  <p class="muted">安全边界：数据库、备份和导出 ZIP 未做静态加密；不做通知隐藏；不提供隐藏入口、生物识别或独立私密空间；这些能力均为未启用状态，不声称已提供。</p>
+  <p class="muted">闲置应用锁：敏感页面空闲超时后锁定当前浏览器会话，当前配置约 {{ idle_lock_minutes }} 分钟{% if idle_lock_minutes == 180 %}（3 小时）{% endif %}无页面访问后锁定；锁定期间的写操作不会执行，重新验证密码后即可解锁。这不是 Windows 账户锁或磁盘加密。</p>
+  <p class="muted">其他边界：尚未启用日志文件 90 天自动清理；没有完整的异常行为风控、语义注入识别、危机识别。</p>
+</section>
+
+{% if error %}
+  <section class="panel error-panel" role="alert"><p>{{ error }}</p></section>
+{% endif %}
+
+{% if not privacy_unlocked %}
+{% if blocked_notice %}
+  <section class="panel error-panel" role="alert">
+    <p>严格私密记录只保存在隐私管理中。请先输入密码解锁隐私专区，再进行查看或解除操作。</p>
+  </section>
+{% endif %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>解锁隐私专区</h2>
+  </div>
+  <p class="muted">为保护你的隐私，进入本页后默认锁定。输入登录密码后，当前登录会话可在闲置锁定期内查看严格私密记录；离开、退出登录或闲置超过 {{ idle_lock_minutes }} 分钟后会自动重新锁定。</p>
+  {% if unlock_error %}
+    <div class="error-banner" role="alert">{{ unlock_error }}</div>
+  {% endif %}
+  <form method="post" action="/manage/privacy/unlock" class="form-grid" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="privacy-password">登录密码</label>
+      <input id="privacy-password" name="password" type="password" autocomplete="current-password" required autofocus>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">解锁并查看严格私密记录</button>
+    </div>
+  </form>
+</section>
+{% else %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>隐私专区已解锁</h2>
+      <p class="muted">查看和解除严格私密仍属于敏感操作。完成后建议立即手动锁定；退出登录或闲置锁定也会清除解锁状态。</p>
+    </div>
+    <form method="post" action="/manage/privacy/lock">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn secondary" type="submit">立即锁定</button>
+    </form>
+  </div>
+  {% if unstrict_done %}
+    <div class="success-banner" role="status">已解除严格私密。该记录会按普通记录规则进入后续整理、展示和导出流程。</div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>分类筛选</h2>
+  </div>
+  <form method="get" action="/manage/privacy" class="filter-bar">
+    <div class="field">
+      <label for="privacy-kind">记录类型</label>
+      <select id="privacy-kind" name="kind">
+        {% for value, label in kind_labels.items() %}
+          <option value="{{ value }}" {% if kind == value %}selected{% endif %}>
+            {{ label }}（{{ counts[value] }}）
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-actions">
+      <button class="btn secondary" type="submit">筛选</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>严格私密记录（{{ records|length }} 条）</h2>
+    <p class="muted">解除严格私密前，请确认该记录可以重新参与日常整理、展示、人物/事实提取、传记和导出。</p>
+  </div>
+  {% if records %}
+  <div class="record-scroll">
+    <div class="record-list">
+      {% for record in records %}
+      <article class="record-card privacy-record-card">
+        <div class="record-meta">
+          <span class="badge warning">{{ privacy_kind_label(record) }}</span>
+          <span>{{ record.record_date }}</span>
+          <span>版本 {{ record.version }}</span>
+        </div>
+        <p class="record-text">{{ record.current_text }}</p>
+        <form method="post" action="/manage/privacy/{{ record.id }}/unstrict" class="danger-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="expected_version" value="{{ record.version }}">
+          <label class="checkbox-row">
+            <input type="checkbox" name="confirm_unstrict" value="on" required>
+            <span>我已了解风险，确认将这条记录从“严格私密”改为普通记录。</span>
+          </label>
+          <div class="form-actions">
+            <button class="btn danger" type="submit">解除严格私密</button>
+          </div>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>当前分类下没有严格私密记录。</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

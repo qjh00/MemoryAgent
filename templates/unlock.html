@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}验证身份{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block body %}
+<main id="main-content" class="login-card">
+  <p class="eyebrow">拾忆 · 会话已锁定</p>
+  <h1>重新验证密码</h1>
+  <p class="muted">空闲时间已超过限制。验证后只会返回安全页面，不会自动重复刚才的提交；其他标签页共享此锁定状态。</p>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/unlock" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="{{ next_path }}">
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus maxlength="1024">
+    <button type="submit">解锁并继续</button>
+  </form>
+  <form method="post" action="/logout" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ logout_csrf }}">
+    <button class="secondary" type="submit">退出并返回登录页</button>
+  </form>
+  <p class="privacy-note">锁定只保护当前浏览器会话，不加密数据库、备份或导出文件，也不会隐藏记录本身。</p>
+</main>
+{% endblock %}

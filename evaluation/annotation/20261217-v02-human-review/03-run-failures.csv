@@ -1,0 +1,2 @@
+﻿failure_id,experiment_group,run_id,case_id,status,error_class,latency_ms,input_tokens,output_tokens,semantic_score,owner_follow_up,notes
+FAIL-001,DUAL_OLD,20261217-dualarm-old-b8271c1-c01,F05-two-events,FAILED,UNKNOWN_OUTCOME,60750,,,NOT_APPLICABLE_NO_CONTENT,NOT_REVIEWED,无候选/无正文；不得记为内容拒绝或0分。

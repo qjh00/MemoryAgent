@@ -1,0 +1,83 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">整理板块 · {{ '每日小记' if memory_category == 'DAILY_NOTE' else '回忆拾取' if memory_category == 'RECALL' else '风格' }}风格页</p>
+  <h2>风格稿不是当前档案</h2>
+  <p class="muted">本页只展示当前板块（{{ '每日小记' if memory_category == 'DAILY_NOTE' else '回忆拾取' if memory_category == 'RECALL' else '全部记录' }}）的风格候选；每个“记录 + 风格”只显示最新批次。采用后仅进入审核草稿，仍需确认才会更新正式档案。旧批次和已处理候选保留在下方历史中，不会删除，也不会重新进入当前选择。</p>
+  <p class="muted"><a href="/organize/daily">返回每日小记整理</a> · <a href="/organize/recall">返回回忆拾取整理</a></p>
+  <p class="notice">自动校验只检查结构、记录和来源版本，不保证内容没有新增事实。幽默风格不会自动识别沉重内容，请自行判断是否适合。</p>
+  {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+  {% if retry %}
+  <article class="card warning-card" id="adopt-retry-{{ retry.candidate_id }}">
+    <h3>确认替换审核草稿</h3>
+    <form method="post" action="/styles/{{ retry.candidate_id }}/adopt" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="form_key" value="{{ retry.form_key }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <label for="retry-style-text">本次准备采用的文本
+        <textarea id="retry-style-text" name="text" rows="9" required maxlength="2000">{{ retry.text }}</textarea>
+      </label>
+      <label><input type="checkbox" name="acknowledge_replace" value="yes" required> 我确认用这版风格文本替换当前尚未确认的审核草稿</label>
+      <p class="field-help">这一步只替换审核草稿，不直接生成或覆盖正式档案；正式确认时仍会单独检查档案覆盖和未知项提示。</p>
+      <button type="submit">确认替换并送入审核</button>
+    </form>
+  </article>
+  {% endif %}
+  {% if not candidates %}<p>当前没有待处理的最新风格候选。可先在新建模型授权中选择 STYLE_REWRITE（独立风格改写授权）；已有历史仍保留在下方。</p>{% endif %}
+  {% for candidate in candidates %}
+  <article class="card" id="candidate-{{ candidate.id }}">
+    <h3>{{ labels.get(candidate.style, candidate.style) }} · {{ candidate.status }}</h3>
+    <p class="muted"><a href="/reviews/{{ candidate.source_record_id }}">查看对应记录与审核草稿</a> · 来源版本 {{ candidate.source_version }} · 来源 {{ '已确认档案' if candidate.source_type == 'ARCHIVE' else '原话' }}</p>
+    <h4>模型候选</h4>
+    <p class="original-text">{{ candidate.original_text }}</p>
+    {% if candidate.edited_text is not none %}
+    <h4>已保存的人工修改</h4>
+    <p class="original-text">{{ candidate.edited_text }}</p>
+    {% endif %}
+    {% if candidate.uncertainty_note %}<p class="notice">不确定说明：{{ candidate.uncertainty_note }}</p>{% endif %}
+    {% if candidate.status in ['PENDING', 'EDITED'] %}
+    <form method="post" action="/styles/{{ candidate.id }}/edit">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <label>修改后保存（最多 2000 字）
+        <textarea name="text" rows="8" required maxlength="2000">{{ candidate.edited_text if candidate.edited_text is not none else candidate.original_text }}</textarea>
+      </label>
+      <button type="submit">保存修改</button>
+    </form>
+    <form method="post" action="/styles/{{ candidate.id }}/adopt">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <input type="hidden" name="text" value="{{ candidate.edited_text if candidate.edited_text is not none else candidate.original_text }}">
+      <label>采用操作键（防重复提交）<input name="form_key" required maxlength="200" autocomplete="off" value="adopt-{{ candidate.id }}"></label>
+      <label><input type="checkbox" name="acknowledge_replace" value="yes"> 如果文本不同，我确认替换当前尚未确认的审核草稿</label>
+      <button type="submit">采用当前文本到审核草稿</button>
+    </form>
+    <form method="post" action="/styles/{{ candidate.id }}/discard">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <button class="secondary" type="submit">丢弃此风格候选（不删除原话）</button>
+    </form>
+    {% elif candidate.status == 'ADOPTED' %}
+    <p><a href="/reviews/{{ candidate.source_record_id }}">前往审核页继续确认</a>。采用不等于确认，也尚未覆盖当前档案。</p>
+    {% else %}
+    <p>已丢弃；原话和其他候选不受影响。</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+{% if history_candidates %}
+<details class="technical-details">
+  <summary>历史候选（{{ history_count }} 条：旧批次或已处理）</summary>
+  <p class="field-help">历史只用于回看，不能再次采用。当前操作请使用上方最新批次；旧候选没有被删除。</p>
+  {% for candidate in history_candidates %}
+  <article class="card" id="candidate-{{ candidate.id }}">
+    <h3>{{ labels.get(candidate.style, candidate.style) }} · {{ candidate.status }}{% if candidate.status in ['PENDING', 'EDITED'] %} · 旧批次{% endif %}</h3>
+    <p class="muted"><a href="/reviews/{{ candidate.source_record_id }}">查看对应记录</a> · 来源版本 {{ candidate.source_version }}</p>
+    <details><summary>查看候选正文</summary><p class="original-text">{{ candidate.edited_text if candidate.edited_text is not none else candidate.original_text }}</p></details>
+    {% if candidate.status == 'ADOPTED' %}<p><a href="/reviews/{{ candidate.source_record_id }}">前往审核页</a></p>{% endif %}
+  </article>
+  {% endfor %}
+</details>
+{% endif %}
+{% endblock %}

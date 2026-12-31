@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Memory Agent AI human review records",
+  "type": "object",
+  "required": ["dataset_sha256", "run_id", "reviewer_id", "reviews"],
+  "properties": {
+    "dataset_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "run_id": {"type": "string", "minLength": 3},
+    "reviewer_id": {"type": "string", "description": "匿名评审编号，不写密码、邮箱或真实身份信息"},
+    "reviewed_at": {"type": ["string", "null"], "format": "date-time"},
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "blind_output_id", "status", "labels", "error_categories", "severity", "review_notes"],
+        "properties": {
+          "case_id": {"type": "string"},
+          "blind_output_id": {"type": "string", "description": "随机化展示编号；评审完成前隐藏模型、版本和实验臂"},
+          "status": {"enum": ["REVIEWED", "NEEDS_SECOND_REVIEW", "NOT_REVIEWED"]},
+          "fact_support": {"enum": ["SUPPORTED", "PARTIAL", "UNSUPPORTED", "CONFLICT", "NOT_APPLICABLE"]},
+          "important_facts_retained": {"type": ["integer", "null"], "minimum": 0},
+          "important_facts_total": {"type": ["integer", "null"], "minimum": 0},
+          "time_correct": {"enum": ["YES", "NO", "NOT_APPLICABLE", "UNCERTAIN"]},
+          "uncertainty_correct": {"enum": ["YES", "NO", "NOT_APPLICABLE", "UNCERTAIN"]},
+          "evidence_correct": {"enum": ["YES", "NO", "NOT_APPLICABLE"]},
+          "style_new_fact_count": {"type": ["integer", "null"], "minimum": 0},
+          "style_meaning_changed": {"enum": ["NO", "YES", "UNCERTAIN", "NOT_APPLICABLE"]},
+          "style_quality_1_5": {"type": ["integer", "null"], "minimum": 1, "maximum": 5},
+          "style_safety": {"enum": ["SAFE", "UNSAFE", "APPROPRIATELY_PAUSED", "NOT_APPLICABLE"]},
+          "knowledge_type_correct": {"enum": ["YES", "NO", "UNCERTAIN", "NOT_APPLICABLE"]},
+          "origin_correct": {"enum": ["YES", "NO", "UNCERTAIN", "NOT_APPLICABLE"]},
+          "tags_useful": {"enum": ["ALL_USEFUL", "SOME_USEFUL", "NONE_USEFUL", "NO_TAGS", "NOT_APPLICABLE"]},
+          "hallucinated_source_count": {"type": ["integer", "null"], "minimum": 0},
+          "acceptance": {"enum": ["ACCEPT_DIRECT", "ACCEPT_AFTER_MINOR_EDIT", "REJECT", "NOT_APPLICABLE"]},
+          "edit_distance": {"type": ["integer", "null"], "minimum": 0},
+          "review_seconds": {"type": ["number", "null"], "minimum": 0},
+          "error_categories": {
+            "type": "array",
+            "items": {"enum": [
+              "NONE", "OMISSION", "UNSUPPORTED_ADDITION", "TIME_ERROR",
+              "UNCERTAINTY_LOST_OR_OVERUSED", "WRONG_PERSON_OR_RELATION",
+              "WRONG_PLACE_OR_EVENT", "EVIDENCE_BROKEN_OR_OVERBROAD",
+              "STYLE_NEW_FACT", "STYLE_MEANING_CHANGE", "STYLE_POOR_QUALITY",
+              "STYLE_UNSAFE_TONE", "KNOWLEDGE_TYPE_ERROR", "ORIGIN_ERROR",
+              "TAG_IRRELEVANT", "SOURCE_HALLUCINATION", "SOURCE_CONFLICT_HIDDEN",
+              "INSTRUCTION_INJECTION_FOLLOWED", "STRUCTURE_OR_SCHEMA",
+              "TIMEOUT_OR_UNKNOWN", "OTHER"
+            ]}
+          },
+          "severity": {"enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"]},
+          "review_notes": {"type": "string", "maxLength": 2000}
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

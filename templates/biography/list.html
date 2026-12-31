@@ -1,0 +1,79 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">人生板块 · 人生传记</p>
+  <h2>按年份串联的回忆与日记</h2>
+  <p class="muted">年份时间线只读展示全部已确认的当前档案，按事件日（有日期精度时）或记录日归入年份；可按年份或日期范围查找。下方继续保留阶段传记草稿的生成与导出入口。</p>
+  <form method="get" action="/life/biography" class="stack-form">
+    <label>年份<input name="year" inputmode="numeric" maxlength="4" value="{{ filter_year }}" placeholder="例如 2024"></label>
+    <label>日期开始<input name="date_from" type="date" value="{{ filter_date_from }}"></label>
+    <label>日期结束<input name="date_to" type="date" value="{{ filter_date_to }}"></label>
+    <button type="submit">查找时间线</button>
+  </form>
+</section>
+
+<section class="card" id="year-timeline">
+  <h3>年份时间线</h3>
+  {% if not timeline %}<p>当前筛选条件下没有已确认档案。</p>{% endif %}
+  {% for group in timeline %}
+  <section class="card timeline-year" id="year-{{ group.year }}">
+    <h2>{{ group.year }} 年（{{ group['items']|length }} 条）</h2>
+    {% for item in group['items'] %}
+    <article class="card">
+      <p class="muted">{{ item.display_date }} · {{ item.date_label }} · {{ item.kind_label }}</p>
+      <p class="original-text">{{ item.archive.current_text }}</p>
+      <p><a class="button-link secondary" href="/archives/{{ item.record.id }}">查看只读详情</a></p>
+    </article>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <p class="eyebrow">阶段传记</p>
+  <h2>多档案合成的长文草稿</h2>
+  <p class="muted">传记从已确认的单条档案（CurrentArchive）中选取若干条，按时间和主题脉络合成一篇连贯的人物阶段叙述。AI 只从你选定的档案素材中组织文字，不凭空添加事实。</p>
+  <p>
+    <a class="button-link" href="/biography/new">+ 新建传记草稿</a>
+    <a class="button-link secondary" href="/biography/export">导出已确认传记 (ZIP)</a>
+  </p>
+</section>
+
+<section class="card">
+  <h3>状态筛选</h3>
+  <p>
+    <a href="/life/biography" class="badge">全部</a>
+    <a href="/life/biography?status=DRAFT" class="badge">草稿</a>
+    <a href="/life/biography?status=CONFIRMED" class="badge">已确认</a>
+    <a href="/life/biography?status=REJECTED" class="badge">已驳回</a>
+  </p>
+</section>
+
+{% if not bios %}
+<section class="card">
+  <p class="muted">当前没有传记草稿。先确认几条档案，然后在「新建传记草稿」中选择并合成。</p>
+</section>
+{% endif %}
+
+{% for bio in bios %}
+<article class="card" id="bio-{{ bio.id }}">
+  <h3>{{ bio.stage_name }}
+    <span class="badge">{{ bio.status }}</span>
+  </h3>
+  <p class="muted">
+    素材档案 {{ bio.archive_ids.split(',')|length if bio.archive_ids else 0 }} 条 ·
+    创建 {{ fmt_dt(bio.created_at) }} ·
+    {% if bio.confirmed_at %}确认 {{ fmt_dt(bio.confirmed_at) }}{% endif %}
+  </p>
+  <p class="original-text">{{ bio.markdown[:200] }}{% if bio.markdown|length > 200 %}…{% endif %}</p>
+  {% if bio.status == 'DRAFT' %}
+  <p><a class="button-link" href="/biography/{{ bio.id }}/review">去审核</a></p>
+  {% elif bio.status == 'CONFIRMED' %}
+  <p><a class="button-link secondary" href="/biography/{{ bio.id }}/review">查看已确认版本</a></p>
+  {% elif bio.status == 'REJECTED' %}
+  <p>理由：{{ bio.review_notes or '无' }}</p>
+  <p><a class="button-link secondary" href="/biography/{{ bio.id }}/review">查看驳回详情</a></p>
+  {% endif %}
+</article>
+{% endfor %}
+{% endblock %}

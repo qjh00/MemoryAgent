@@ -1,0 +1,49 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python and test tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+
+# Runtime data, logs and private files（前导 / 表示只忽略仓库根目录，避免误忽略 app/backup 源码）
+/data/
+/logs/
+*.log
+/backup/
+/exports/
+!/app/exports/
+!/app/exports/**
+/app/exports/__pycache__/
+*.sqlite3
+*.sqlite3-*
+*.sqlite3-journal
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Local generated archives and source-unknown course materials
+/memory-export-*.zip
+/平台连接权限申请操作指南.pdf
+/Agent系统服务化封装与IM接入实战.pdf
+.screenshots/
+.trae/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

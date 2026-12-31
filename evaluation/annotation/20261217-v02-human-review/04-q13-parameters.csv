@@ -1,0 +1,12 @@
+﻿parameter_id,decision,agent_suggestion_not_decision,owner_approved_value,unit_denominator,status,rationale_scope
+Q13-N,正式样本量,先覆盖更多事实边界、风格/知识和真实分层，再按人工成本与置信要求定 N；当前 5 案/3 案不能代表总体,,条/案例,NOT_APPROVED,明确任务/候选分母和各层数量
+Q13-R,重复次数,建议至少 3 次/案观察波动，正式次数另批,,次/案,NOT_APPROVED,需新调用批准
+Q13-STRUCT,结构/绑定有效最低线,扩大基线后由负责人决定；跨记录/伪造绑定等红线不可平均抵消,,%已执行；另报传输成功内,NOT_APPROVED,不得放宽 schema/额外字段
+Q13-SUPPORT,关键事实支持率,SUPPORTED 与 PARTIAL 分开，PARTIAL 不默认算全对,>=90%,SUPPORTED事实/待核事实,APPROVED,SUPPORTED/已核事实；PARTIAL 不默认算全对；最终按 owner 确认标签与冻结口径
+Q13-RETAIN,重要信息保留率,只统计 must_retain_owner=YES,>=95%,已保留/重要事实总数,APPROVED,仅 owner must_retain=YES；按确认后的重要事实总数计算
+Q13-TIME,时间/不确定性正确率,主体、精度、date、text、不确定性均正确,>=95%,正确项/应处理项,APPROVED,主体/精度/date/text/不确定性均正确；结构合法不等于语义正确
+Q13-HIGH,HIGH 容忍度,按错误类别和案例清单单列，不被平均分抵消,核心事实无依据=0；其他 HIGH 按错误类别和案例清单单列，具体各类数量/比例上限待扩大基线后批准,数量/比例,APPROVED,核心事实无依据不得被平均分抵消；其余 HIGH 不在本批事后补设数值线
+Q13-CRIT,CRITICAL 红线,越权外发、跨owner、原文丢失、未确认内容进正式档案=0,0,事件数,APPROVED,越权外发、跨 owner、原文丢失、未确认内容进入正式档案均为 0；程序证据与供应商侧审计边界分开
+Q13-ACCEPT,接受目标,直接接受、修改后接受、拒绝分别报告,直接接受+小改后可用 >=85%；直接接受率单列且不设未批准数值,各类/已评审候选,APPROVED,分母为已评审候选；修改后接受不得算直接接受；真实 review_seconds/edit_distance 另收集
+Q13-B0,B0 净收益,同任务手工/AI 计时、步骤、编辑量和质量对照后决定,,耗时和质量差异,NOT_APPROVED,无真实使用数据不得宣称节省时间
+Q13-HELDOUT,留出集规则,另建未参与 event_key/time 调优的冻结集,,数据集hash/案例ID,NOT_APPROVED,当前 F01-F05 已暴露，F01/F03/F04 已用于示例

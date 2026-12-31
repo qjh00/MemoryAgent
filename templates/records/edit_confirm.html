@@ -1,0 +1,36 @@
+{% extends "shell.html" %}
+{% block title %}确认正文修改{% endblock %}
+{% block content %}
+<section class="card warning-card">
+  <p class="eyebrow">FINAL CONFIRMATION / 最后确认</p>
+  <h2>确认覆盖当前原话？</h2>
+  <div class="alert" role="alert">
+    <ul class="risk-list">
+      <li>按当前精简策略，<strong>不保留旧正文完整版本，也不提供前后差异回查</strong>。</li>
+      <li>正文版本和内容指纹会变化；未来引用旧版本的草稿或证据必须<strong>重新核对</strong>，不能直接确认。</li>
+      <li><strong>当前正式档案不会被自动改写</strong>；后续是否需要更新，应由你在整理流程中决定。</li>
+    </ul>
+  </div>
+  {% if form_error %}<div class="alert" role="alert">{{ form_error }}</div>{% endif %}
+  <div class="original-text">{{ text }}</div>
+  <form method="post" action="/records/{{ record.id }}/edit/confirm" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="form_key" type="hidden" value="{{ form_key }}">
+    <input name="expected_version" type="hidden" value="{{ expected_version }}">
+    <input name="expected_content_version" type="hidden" value="{{ expected_content_version }}">
+    <textarea name="text" class="visually-hidden" rows="1" aria-hidden="true" tabindex="-1">{{ text }}</textarea>
+    <label class="checkbox-label">
+      <input name="confirmed" type="checkbox" value="1">
+      我已了解风险并确认修改
+    </label>
+    <p class="field-help">如果记录已在其他页面变化，本次会返回版本冲突，不会覆盖新版本。</p>
+    <div class="button-row">
+      <button type="submit">确认并保存新正文</button>
+    </div>
+  </form>
+  <form method="post" action="/records/{{ record.id }}/edit/cancel" class="inline-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <button class="secondary" type="submit">取消，不保存</button>
+  </form>
+</section>
+{% endblock %}

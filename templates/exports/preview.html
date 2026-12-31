@@ -1,0 +1,71 @@
+{% extends "shell.html" %}
+{% block title %}导出预览 · Memory Agent{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">导出预览 · 尚未生成文件</p>
+      <h1>本次将包含 {{ preview.record_count }} 条记录</h1>
+    </div>
+  </div>
+
+  {% if preview.too_large %}
+    <div class="error-banner" role="alert">
+      范围记录数为 {{ preview.record_count }} 条，超过单次最多 {{ preview.max_records }} 条的限制。请缩小日期范围或减少板块后重新预览；本次不会生成 ZIP，也不会创建导出任务。
+    </div>
+  {% endif %}
+
+  <p class="muted">其中 {{ preview.archive_count }} 条有当前正式版，{{ preview.original_only_count }} 条仅导出原话；随所选来源记录导出的知识条目 {{ preview.knowledge_item_count | default(preview.knowledge_count) }} 条。{{ preview.unknown_time_count }} 条事件时间未知，{{ preview.conflict_count }} 条存在时间冲突。</p>
+
+  {% if scope_type == "SECTION_RANGE" %}
+  <section class="export-summary-grid" aria-label="板块与格式摘要">
+    <div class="stat-card">
+      <span class="stat-label">每日小记</span>
+      <strong>{{ preview.daily_count }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">回忆拾取</span>
+      <strong>{{ preview.recall_count }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">知识目录</span>
+      <strong>{{ preview.knowledge_count }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">格式</span>
+      <strong>{{ preview.export_format }}</strong>
+    </div>
+  </section>
+  <p class="muted">日期范围：{{ preview.date_from or '不限' }} 至 {{ preview.date_to or '不限' }}；未选择的板块不会生成对应文件。</p>
+  {% endif %}
+
+  <h2>会包含</h2>
+  <ul>{% for item in preview.includes %}<li>{{ item }}</li>{% endfor %}</ul>
+  <h2>不会包含</h2>
+  <ul>{% for item in preview.excludes %}<li>{{ item }}</li>{% endfor %}</ul>
+
+  {% if not preview.too_large %}
+  <form method="post" action="/exports" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="scope_type" value="{{ scope_type }}">
+    <input type="hidden" name="record_day" value="{{ record_day }}">
+    <input type="hidden" name="record_ids" value="{{ record_ids }}">
+    <input type="hidden" name="export_format" value="{{ export_format }}">
+    {% if date_from_field and date_from_field.value %}
+      <input type="hidden" name="date_from" value="{{ date_from_field.value.isoformat() }}">
+    {% endif %}
+    {% if date_to_field and date_to_field.value %}
+      <input type="hidden" name="date_to" value="{{ date_to_field.value.isoformat() }}">
+    {% endif %}
+    {% for section in sections %}
+      <input type="hidden" name="sections" value="{{ section }}">
+    {% endfor %}
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <p class="muted">同键重复提交返回同一导出；同键不同范围会被拒绝。文件仅允许当前负责人下载，15 分钟后过期，下载成功后删除。该保留期已于 2026-12-14 由负责人确认为正式首版策略。</p>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">确认生成导出包</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

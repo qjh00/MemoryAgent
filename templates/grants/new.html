@@ -1,0 +1,54 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">新建整理</p>
+  <h2>选择要整理的内容</h2>
+  <p class="muted">这里不会按日期自动选中全部记录，也不会读取或展示完整原文。下一步可以核对每条内容的简短开头。</p>
+</section>
+
+<section class="card">
+  {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/analysis/grants/preview" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>整理方式
+      <select name="action">
+        {% for value, label in actions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset id="style-options">
+      <legend>风格选项（仅“生成风格候选”生效）</legend>
+      <div class="filter-grid">
+        <label>风格
+          <select name="style">
+            <option value="BAIMIAO">白描</option>
+            <option value="XINI">细腻</option>
+            <option value="JIANJIE">简洁</option>
+            <option value="YOUMO">幽默（沉重内容请谨慎）</option>
+            <option value="SHIYI">诗意</option>
+            <option value="SHENCHEN">深沉（沉郁内容请斟酌）</option>
+            <option value="HANXU">含蓄</option>
+            <option value="WENROU">温柔</option>
+          </select>
+        </label>
+        <label>改写来源
+          <select name="source_type">
+            <option value="ORIGINAL">用户原话</option>
+            <option value="ARCHIVE">当前确认版档案</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+    <label>记录 ID（每行一个，也可用逗号分隔）
+      <textarea name="record_ids" rows="7" required placeholder="粘贴要处理的记录 UUID"></textarea>
+    </label>
+    <button type="submit">下一步：核对范围</button>
+  </form>
+  <p class="field-help">更简单的入口：到<a href="/inbox">收件箱</a>直接勾选本页记录。严格私密内容不能加入整理。</p>
+</section>
+
+<details class="technical-details">
+  <summary>本次处理限制与模型信息</summary>
+  <p class="muted">每批最多 10 条、每条最多 20,000 字且不自动截断；每次调用最多输出 2,000 tokens，含首次在内最多尝试 2 次；授权 15 分钟有效。请求超时 60 秒、Worker 租约 180 秒、单 Worker 顺序执行。</p>
+  <p class="muted">网页默认使用本地 <code>fake/fake-model</code>，不会调用真实 Qwen。真实模型需要单独批准样本、外发字段、预算和执行窗口。</p>
+</details>
+{% endblock %}

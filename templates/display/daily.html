@@ -1,0 +1,53 @@
+{% extends "shell.html" %}
+{% from "_macros/date_inputs.html" import date_selects %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">展示板块 · 每日小记</p>
+  <h2>只读回看每日小记</h2>
+  <p class="section-intro">本页面只用于回看和查找，不提供修改、删除、分类或 AI 操作入口。需要整理请前往「整理 · 每日小记整理」。</p>
+  <form method="get" action="/display/daily" class="stack-form">
+    <label>搜索本页每日小记<input name="q" type="search" value="{{ q }}" maxlength="200" placeholder="输入关键词"></label>
+    <div class="filter-grid date-range-grid">
+      <fieldset class="date-field">
+        <legend>记录日开始</legend>
+        {{ date_selects(start_field) }}
+      </fieldset>
+      <fieldset class="date-field">
+        <legend>记录日结束</legend>
+        {{ date_selects(end_field) }}
+      </fieldset>
+    </div>
+    {% if filter_error %}
+    <div class="alert alert-error" role="alert">
+      <strong>筛选条件无效</strong>
+      <p>{{ filter_error }}</p>
+    </div>
+    {% endif %}
+    <button type="submit">搜索每日小记</button>
+  </form>
+</section>
+
+{% if page_data %}
+<section class="card">
+  <h3>{{ result_title }}</h3>
+  <p class="muted">共 {{ page_data.total }} 条</p>
+  {% if not page_data.items %}<p>没有符合条件的每日小记。</p>{% endif %}
+  <div class="record-scroll">
+    {% for item in page_data.items %}
+    <article class="card">
+      <p class="muted">记录日 {{ item.record.record_date }} · {{ '严格私密' if item.record.privacy_level == 'STRICT' else '普通' }} · {% if item.archive %}当前确认版{% else %}未整理原话{% endif %}</p>
+      <p class="original-text">{{ item.archive.current_text if item.archive else item.record.current_text }}</p>
+      {% if item.archive %}
+      <details><summary>查看原话</summary><p class="original-text">{{ item.record.current_text }}</p></details>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  <nav class="pagination" aria-label="分页导航">
+    <span>{% if page_data.has_previous %}<a href="{{ prev_href }}">上一页</a>{% endif %}</span>
+    <span>第 {{ page_data.page }} 页</span>
+    <span>{% if page_data.has_next %}<a href="{{ next_href }}">下一页</a>{% endif %}</span>
+  </nav>
+</section>
+{% endif %}
+{% endblock %}

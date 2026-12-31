@@ -1,0 +1,231 @@
+{% extends "shell.html" %}
+{% block content %}
+{% set status_labels = {
+  'CANDIDATE': '待确认',
+  'CONFIRMED': '已确认',
+  'LATER': '稍后处理',
+  'IGNORED': '已忽略'
+} %}
+{% set gender_labels = {'MALE': '男', 'FEMALE': '女', 'OTHER': '其他'} %}
+
+<section class="card">
+  <p class="eyebrow">人生板块 · 人物详情</p>
+  <div class="section-heading">
+    <div>
+      <h2>{{ person.display_name }}{% if person.nickname %} <span class="muted">（{{ person.nickname }}）</span>{% endif %}</h2>
+      <p class="record-meta">
+        <span class="badge">{{ status_labels.get(person.identity_status, person.identity_status) }}</span>
+        <span>{{ relationship_category_labels.get(person.relationship_category, '未填写关系大类') }}</span>
+        {% if person.relationship %}<span>{{ person.relationship }}</span>{% endif %}
+      </p>
+    </div>
+    <a class="button-link secondary" href="/life/people">返回列表</a>
+  </div>
+
+  {% if created %}<div class="notice" role="status">人物已创建。你可以继续补充资料，或在下方查看相关记录。</div>{% endif %}
+  {% if saved %}<div class="notice" role="status">人物资料已保存。</div>{% endif %}
+  {% if error_code %}
+  <div class="notice error" role="alert">
+    <strong>资料未保存：{{ error_code }}</strong>
+    <p>请检查姓名、关系分类、生日、字段长度或人物状态后重试。</p>
+  </div>
+  {% endif %}
+
+  <p class="muted">资料由你手工维护；系统不会根据称谓自动推断亲属关系、性格、亲密度或心理状态。</p>
+</section>
+
+<section class="card">
+  <h3>人物资料</h3>
+  <form method="post" action="/life/people/{{ person.id }}/profile" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="form_key" type="hidden" value="{{ form_key }}">
+
+    <label>姓名（必填，1–100 字）
+      <input name="display_name" maxlength="100" value="{{ form.display_name }}" required>
+    </label>
+    <label>昵称（选填，最多 100 字）
+      <input name="nickname" maxlength="100" value="{{ form.nickname }}">
+    </label>
+
+    <div class="filter-grid">
+      <label>关系大类
+        <select name="relationship_category">
+          {% for category in relationship_categories %}
+          <option value="{{ category }}" {% if form.relationship_category == category %}selected{% endif %}>{{ relationship_category_labels[category] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>具体称谓
+        <input name="relationship" maxlength="100" value="{{ form.relationship }}" placeholder="例如：母亲、大学同学">
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>生日（可只填月日）</legend>
+      <div class="filter-grid">
+        <label>年份<input name="birthday_year" inputmode="numeric" maxlength="4" value="{{ form.birthday_year }}" placeholder="YYYY"></label>
+        <label>月份<input name="birthday_month" inputmode="numeric" maxlength="2" value="{{ form.birthday_month }}" placeholder="MM"></label>
+        <label>日期<input name="birthday_day" inputmode="numeric" maxlength="2" value="{{ form.birthday_day }}" placeholder="DD"></label>
+      </div>
+    </fieldset>
+
+    <div class="filter-grid">
+      <label>性别
+        <select name="gender">
+          <option value="">未填写</option>
+          {% for gender in genders %}
+          <option value="{{ gender }}" {% if form.gender == gender %}selected{% endif %}>{{ gender_labels[gender] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>星座<input name="zodiac" maxlength="20" value="{{ form.zodiac }}"></label>
+      <label>电话<input name="phone" maxlength="50" inputmode="tel" value="{{ form.phone }}"></label>
+    </div>
+
+    <label>性格备注<textarea name="personality" rows="3" maxlength="500">{{ form.personality }}</textarea></label>
+    <button type="submit">保存资料</button>
+  </form>
+</section>
+
+{% if person.identity_status in ['CANDIDATE', 'LATER'] %}
+<section class="card">
+  <h3>确认 AI 候选人物</h3>
+  <p class="muted">确认后，该人物的来源提及才会进入正式相关记录；“稍后处理”和“忽略”不会删除原始日记。</p>
+  <form method="post" action="/life/people/{{ person.id }}/decide" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <label>确认称谓
+      <input name="display_name" maxlength="100" value="{{ form.display_name }}" required>
+    </label>
+    <div class="filter-grid">
+      <label>昵称<input name="nickname" maxlength="100" value="{{ form.nickname }}"></label>
+      <label>关系大类
+        <select name="relationship_category">
+          {% for category in relationship_categories %}
+          <option value="{{ category }}" {% if form.relationship_category == category %}selected{% endif %}>{{ relationship_category_labels[category] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>具体称谓<input name="relationship" maxlength="100" value="{{ form.relationship }}"></label>
+    </div>
+    <fieldset>
+      <legend>补充生日</legend>
+      <div class="filter-grid">
+        <label>年<input name="birthday_year" inputmode="numeric" maxlength="4" value="{{ form.birthday_year }}"></label>
+        <label>月<input name="birthday_month" inputmode="numeric" maxlength="2" value="{{ form.birthday_month }}"></label>
+        <label>日<input name="birthday_day" inputmode="numeric" maxlength="2" value="{{ form.birthday_day }}"></label>
+      </div>
+    </fieldset>
+    <div class="inline-form">
+      <button type="submit" name="action" value="confirm">确认人物</button>
+      <button class="secondary" type="submit" name="action" value="later">稍后处理</button>
+      <button class="danger secondary" type="submit" name="action" value="ignore">忽略候选</button>
+    </div>
+  </form>
+</section>
+{% elif person.identity_status == 'CONFIRMED' %}
+<section class="card">
+  <h3>候选状态</h3>
+  <form method="post" action="/life/people/{{ person.id }}/decide" class="inline-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="later">
+    <button class="secondary" type="submit">撤回为稍后处理</button>
+  </form>
+</section>
+{% else %}
+<section class="card">
+  <h3>候选状态</h3>
+  <form method="post" action="/life/people/{{ person.id }}/decide" class="inline-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="confirm">
+    <input type="hidden" name="display_name" value="{{ person.display_name }}">
+    <button type="submit">重新确认此人物</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="section-heading">
+    <h3>相关记录</h3>
+    <form method="get" action="/life/people/{{ person.id }}" class="inline-form">
+      <label for="day-filter">按记录日筛选</label>
+      <input id="day-filter" type="date" name="day" value="{{ day }}">
+      <button class="secondary" type="submit">筛选</button>
+    </form>
+  </div>
+
+  <h4>已确认且未过期的关联记录（{{ records|length }}）</h4>
+  <div class="record-scroll">
+    {% for record in records %}
+    <article class="record-list-item">
+      <p class="record-meta"><span>记录日 {{ record.record_date }}</span><span>记录 ID <code>{{ record.id }}</code></span></p>
+      <p><a href="/archives/{{ record.id }}">{{ record.current_text[:160] }}{% if record.current_text|length > 160 %}…{% endif %}</a></p>
+    </article>
+    {% else %}
+    <p class="muted">当前没有符合条件的正式关联记录。未确认、已忽略、已解除或已过期的提及不会进入这里。</p>
+    {% endfor %}
+  </div>
+
+  <h4>来源提及明细（{{ mentions|length }}）</h4>
+  <div class="record-scroll">
+    {% for mention in mentions %}
+    <article class="record-list-item">
+      <p class="record-meta">
+        <span>状态 {{ mention.status }}</span>
+        <span>称谓“{{ mention.mention_text }}”</span>
+        <span>偏移 {{ mention.start_offset }}—{{ mention.end_offset }}</span>
+      </p>
+      <p class="muted">来源记录 <code>{{ mention.source_record_id }}</code>；原文编辑后偏移失效会标记为 STALE，不继续用于筛选。</p>
+      <div class="inline-form">
+        <a class="button-link secondary" href="/reviews/{{ mention.source_record_id }}">打开来源记录</a>
+        <form method="post" action="/people/mentions/{{ mention.id }}/unlink">
+          <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+          <button class="danger secondary" type="submit">解除这条关联（不删除原话）</button>
+        </form>
+      </div>
+    </article>
+    {% else %}
+    <p class="muted">暂无来源提及明细。</p>
+    {% endfor %}
+  </div>
+</section>
+
+<details class="card technical-details">
+  <summary>高级维护：完整 UUID、合并与撤销</summary>
+
+  <h3>完整人物 UUID</h3>
+  <p><code>{{ person.id }}</code></p>
+  <p class="field-help">UUID（Universally Unique Identifier，全局唯一标识）用于系统内部关联；日常辨认请使用姓名、昵称和关系。</p>
+
+  <h3>合并其他人物到当前人物</h3>
+  {% if merge_candidates %}
+  <form method="post" action="/life/people/{{ person.id }}/merge" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <label>选择要合并进来的另一位人物
+      <select name="source_ids" required>
+        <option value="">请选择人物</option>
+        {% for candidate in merge_candidates %}
+        <option value="{{ candidate.id }}">{{ candidate.display_name }}{% if candidate.nickname %}（{{ candidate.nickname }}）{% endif %} · {{ status_labels.get(candidate.identity_status, candidate.identity_status) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <p class="field-help">合并只会把来源提及改挂到当前人物，不会删除另一位人物；合并后可在下方撤销。系统仍不会自动合并同名人物。</p>
+    <button type="submit">确认合并</button>
+  </form>
+  {% else %}
+  <p class="muted">当前没有其他可合并的待确认或已确认人物。</p>
+  {% endif %}
+
+  {% if merge_history %}
+  <h3>最近合并历史</h3>
+  {% for history in merge_history %}
+  <article class="record-list-item">
+    <p class="muted">合并于 {{ history.created_at.strftime('%Y-%m-%d %H:%M') }} · 主人物 <code>{{ history.target_person_id }}</code> · 来源 <code>{{ history.source_person_ids }}</code> · 移动提及 {{ history.mention_snapshot|length }} 条</p>
+    <form method="post" action="/people/merge/{{ history.id }}/unmerge">
+      <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+      <button class="secondary" type="submit">撤销此次合并</button>
+    </form>
+  </article>
+  {% endfor %}
+  {% endif %}
+</details>
+{% endblock %}

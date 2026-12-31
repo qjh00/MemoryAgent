@@ -1,0 +1,79 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">R2-D · 审核页</p>
+  <h2>{{ bio.stage_name }} <span class="badge">{{ bio.status }}</span></h2>
+  <p class="muted">
+    创建 {{ fmt_dt(bio.created_at) }} ·
+    生成耗时 {{ bio.latency_ms }}ms ·
+    输出约 {{ bio.output_tokens }} tokens ·
+    Prompt {{ bio.source_prompt_id }}:{{ bio.source_prompt_version }}
+  </p>
+  {% if bio.status in ['DRAFT'] %}
+  <p class="notice">此为 AI 草稿，请核对内容是否与所选档案一致，再确认或驳回。</p>
+  {% elif bio.status == 'CONFIRMED' %}
+  <p class="notice">已确认的版本（{{ fmt_dt(bio.confirmed_at) }}）。如需修改，请重新生成或在驳回后重试。</p>
+  {% elif bio.status == 'REJECTED' %}
+  <p class="notice">已驳回。理由：{{ bio.review_notes or '无' }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>AI 长文草稿
+    {% if bio.status == 'DRAFT' %}
+    <small class="muted">（可编辑后保存；确认/驳回之前随时改）</small>
+    {% endif %}
+  </h3>
+  {% if bio.status == 'DRAFT' %}
+  <form method="post" action="/biography/{{ bio.id }}/save" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="bio_markdown">正文（Markdown）
+      <textarea id="bio_markdown" name="markdown" rows="20" required maxlength="100000" style="width:100%;font-family:monospace">{{ bio.markdown }}</textarea>
+    </label>
+    <button type="submit">保存修改（仍为草稿）</button>
+  </form>
+  {% else %}
+  <article class="original-text">{{ bio.markdown }}</article>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>素材档案（{{ archives|length }} 条）</h3>
+  {% if not archives %}<p class="muted">素材档案不可用（可能被删除）。</p>{% endif %}
+  {% for archive in archives %}
+  <article class="evidence-card">
+    <p><strong>{{ archive.record_date if archive.record_date else archive.confirmed_at.strftime('%Y-%m-%d') }}</strong>
+      <a class="button-link secondary" href="/archives/{{ archive.source_record_id }}">查看档案</a></p>
+    <p class="original-text">{{ archive.current_text[:200] }}{% if archive.current_text|length > 200 %}…{% endif %}</p>
+    {% if archive.uncertainty_json %}
+    <p class="muted">不确定项 {{ archive.uncertainty_json|length }} 条</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+{% if bio.status == 'DRAFT' %}
+<section class="card">
+  <h3>审核操作</h3>
+  <form method="post" action="/biography/{{ bio.id }}/confirm" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="confirm_notes">确认备注（可选）
+      <input id="confirm_notes" name="review_notes" type="text" maxlength="500" placeholder="事实准确，保留原文">
+    </label>
+    <button type="submit">确认保存</button>
+  </form>
+
+  <hr>
+
+  <form method="post" action="/biography/{{ bio.id }}/reject" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="reject_notes">驳回理由（必填）
+      <input id="reject_notes" name="review_notes" type="text" required maxlength="500" placeholder="与档案事实严重不符，需要重新生成">
+    </label>
+    <button class="secondary" type="submit">驳回此草稿</button>
+  </form>
+</section>
+{% endif %}
+
+<p><a class="button-link secondary" href="/biography">返回传记列表</a></p>
+{% endblock %}

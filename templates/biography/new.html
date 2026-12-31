@@ -1,0 +1,48 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">R2-D · 选择素材</p>
+  <h2>合成一篇传记草稿</h2>
+  <p class="section-intro">传记会把你选中的 <strong>2～50 条已确认档案</strong>，按人生阶段和时间线索组织成一篇连贯长文。它不会只凭一条碎片记录硬写；素材太少时无法形成可靠的阶段叙事，素材太多则会超出本次生成的安全与预算边界。</p>
+  <p class="muted">勾选档案、给阶段起名字后，AI 只生成草稿。你可以在审核页修改、确认或驳回，确认前不会覆盖原始记录。</p>
+</section>
+
+{% if not archives %}
+<section class="card">
+  <p class="notice">还没有已确认档案。传记需要 2～50 条已确认档案，请先在收件箱或记录页中确认至少两条档案，再回来合成传记。</p>
+  <p><a class="button-link" href="/">返回今日概览</a></p>
+</section>
+{% else %}
+<form method="post" action="/biography/generate" class="stack-form" data-biography-select>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <section class="card">
+    <h3>人生阶段名称</h3>
+    <label for="stage_name">阶段名称（如“大学四年”“2023 年”）
+      <input id="stage_name" name="stage_name" type="text" required maxlength="100" placeholder="大学四年">
+    </label>
+  </section>
+
+  <section class="card">
+    <h3>选择档案素材（2～50 条已确认档案）</h3>
+    <p class="muted">按确认时间倒序排列。可多选，AI 会按你给的顺序组装时间线。</p>
+    <p class="biography-selection-status" data-biography-count role="status">已选 0 条；请选择 2～50 条档案。</p>
+    <div class="record-scroll biography-archive-scroll">
+      {% for archive in archives %}
+      <label class="archive-choice">
+        <input type="checkbox" name="archive_ids" value="{{ archive.id }}">
+        <span>
+          <strong>{{ archive.record_date if archive.record_date else archive.confirmed_at.strftime('%Y-%m-%d') }}</strong>
+          <span class="muted">{{ archive.current_text[:80] }}{% if archive.current_text|length > 80 %}…{% endif %}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <p class="alert alert-error biography-selection-error" data-biography-error hidden>请选择 2～50 条档案后再生成。</p>
+  <button type="submit">生成传记草稿</button>
+</form>
+{% endif %}
+<script src="/static/biography-select.js" defer></script>
+{% endblock %}

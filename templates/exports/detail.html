@@ -1,0 +1,17 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">导出任务 {{ job.status }}</p>
+  <h2>{{ job.record_count }} 条记录</h2>
+  {% if job.status == 'READY' %}
+  <p>文件已生成，有效期至 {{ job.expires_at }}。ZIP 与其中的 Markdown/JSON 都是敏感数据副本（包含关联人物资料与手机号，如有），请妥善保管。</p>
+  <form method="post" action="/exports/{{ job.id }}/download">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">下载 UTF-8 Markdown + JSON ZIP</button>
+  </form>
+  <p class="muted">下载必须通过本页表单并校验 CSRF；下载成功后，系统会尝试立即删除临时 ZIP；若清理失败，会保留到过期处理，不能声称已经彻底擦除。</p>
+  {% elif job.status == 'DOWNLOADED' %}<p>已下载，临时文件已进入删除清理；此链接不能重复下载。</p>
+  {% else %}<p>当前状态不可下载：{{ job.error_code|safe_error_code if job.error_code else job.status }}。请返回重新生成。</p>{% endif %}
+  <p><a href="/exports">返回导出范围</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">逐日逐版本比较 · 一次一条</p>
+  <h2>{{ day }} · 保留哪一版？</h2>
+  <p class="muted">只保存当前这条。确认前请核对人物、时间和未知项；风格稿不等于事实。</p>
+  <div class="button-row">
+    <a class="button-link secondary" href="/days/{{ day }}">返回当天概览</a>
+    {% if focus_id %}<a class="button-link secondary" href="/days/{{ day }}/compare">处理首条待处理记录</a>{% endif %}
+    <a class="button-link secondary" href="{{ help_url }}">内容沉重/需要帮助？</a>
+  </div>
+  <p class="result-count"><strong>待处理 {{ progress.pending }} 条</strong>{% if progress.unavailable %} · 暂不可审核 {{ progress.unavailable }} 条{% endif %}{% if progress.later %} · 稍后 {{ progress.later }} 条{% endif %}{% if progress.confirmed %} · 已确认 {{ progress.confirmed }} 条{% endif %}</p>
+  <details class="technical-details">
+    <summary>全部进度与覆盖规则</summary>
+    <p class="result-count">本页共 {{ progress.total }} 条，当前已确认 {{ progress.confirmed }} 条、稍后 {{ progress.later }} 条、已拒绝 {{ progress.rejected }} 条、待处理 {{ progress.pending }} 条{% if progress.unavailable %}、暂不可审核 {{ progress.unavailable }} 条{% endif %}；其中 {{ progress.archive_count }} 条已有旧的当前确认版，待处理草稿不会自动覆盖它。</p>
+  </details>
+  {% if completion %}<p class="notice"><strong>已无待处理记录。</strong>“稍后”和“已拒绝”不等于已确认；你仍可通过上一条/下一条回看，或返回当天概览。</p>{% endif %}
+  {% if notice_text %}<div class="notice" role="status"><p>{{ notice_text }}</p>{% if focus_id %}<p><a href="{{ return_url }}">返回{% if notice in ['done', 'no-pending'] %}首条记录{% else %}当前记录{% endif %}</a></p>{% endif %}</div>{% endif %}
+  {% if processed_notice %}<p class="notice" role="status">{{ processed_notice }}</p>{% endif %}
+  {% if calm_selected %}<p class="notice" role="status"><strong>已按你的选择，在本次日审核中收起幽默、诗意和深沉候选。</strong>白描、细腻、简洁和人工文本仍可使用；隐藏不等于删除候选，也不会改动其他日期或其他页面的授权。 <a href="{{ restore_styles_url }}">恢复显示幽默/诗意/深沉候选</a></p>{% endif %}
+</section>
+
+{% if help_open %}
+<section class="card warning-card" id="heavy-help" aria-labelledby="heavy-help-title">
+  <p class="eyebrow">你主动打开的帮助说明</p>
+  <h3 id="heavy-help-title">内容沉重时，可以先停下</h3>
+  <p>这里不是诊断或危机干预服务。<strong>你可以随时返回</strong>，不必继续审核、改写或删除这段内容。</p>
+  <ul class="risk-list">
+    <li>如果愿意，可以联系你<strong>信任的人</strong>，或寻求<strong>正规心理健康专业人员</strong>的帮助。</li>
+    <li>如果你正面临即时危险，请立即联系<strong>当地急救/紧急服务</strong>，或<strong>前往安全地点</strong>；不要依赖本页面。</li>
+  </ul>
+  <p class="notice"><strong>系统不会自动识别心理危机，也不会通知他人。</strong>只有你主动点击“内容沉重/需要帮助？”时才显示本说明；本帮助功能不做关键词扫描、弹窗阻断或自动上报。你仍可随时返回，删除与导出也不受影响。</p>
+  {% if focus_id %}
+  <p>
+    {% if not calm_selected %}
+    <a class="button-link" href="{{ calm_url }}">暂停幽默/诗意/深沉，改用白描/细腻/简洁</a>
+    {% else %}
+    <a class="button-link secondary" href="{{ restore_styles_url }}">恢复显示幽默/诗意/深沉候选</a>
+    {% endif %}
+  </p>
+  {% if not calm_selected %}<p class="muted">该选择只在本次日审核收起幽默、诗意和深沉候选，不代表系统识别了你的内容，也不会自动取消其他授权。未来生成时请主动选择白描、细腻或简洁。</p>{% endif %}
+  <p><a href="{{ return_url }}">返回当前记录</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if not rows %}
+<section class="card"><p>这一天没有可比较的记忆记录，或当前没有可定位的首条记录。</p></section>
+{% else %}
+{% for row in rows %}
+{% set record = row.record %}
+{% set draft = row.draft %}
+{% set archive = row.archive %}
+<nav class="card" aria-label="当天记录上一条下一条">
+  <div class="button-row">
+    {% if previous_url %}<a class="button-link secondary" href="{{ previous_url }}">← 上一条</a>{% else %}<span>已是第一条</span>{% endif %}
+    <span>第 {{ focus_position }} / {{ progress.total }} 条</span>
+    {% if next_url %}<a class="button-link secondary" href="{{ next_url }}">下一条 →</a>{% else %}<span>已是最后一条</span>{% endif %}
+  </div>
+  <details class="technical-details">
+    <summary>保存与版本规则</summary>
+    <p class="field-help">导航只切换查看，不会保存其他记录。若草稿已在其他页面更新，需在冲突页核对，不能借导航绕过版本校验。</p>
+  </details>
+</nav>
+
+<article class="card" data-record-id="{{ record.id }}">
+  <h3>记录 {{ focus_position }} · {{ record.event_time_text or '事件时间未知' }}</h3>
+  <p class="muted"><a href="/reviews/{{ record.id }}">在单条审核页查看证据与待确认项</a></p>
+  <details open><summary>用户原话（不可被风格稿替代）</summary><p class="original-text">{{ record.current_text }}</p></details>
+  {% if archive %}<div class="notice"><strong>当前已确认版 v{{ archive.version }}</strong><p class="original-text">{{ archive.current_text }}</p></div>{% endif %}
+  {% if draft %}<details id="day-technical-{{ record.id }}" class="technical-details"><summary>草稿版本与处理信息</summary><p class="request-id">审核草稿 v{{ draft.version }} · 状态 {{ draft.status }} · 原文内容版本 {{ draft.source_content_hash[:12] }}…</p></details>{% elif row.can_initialize %}<p class="notice">事实候选已准备好。确认或稍后会建立草稿，不会自动归档。</p>{% else %}
+  <div class="notice" id="unavailable-{{ record.id }}">
+    <strong>这条记录暂不可审核。</strong>
+    <p>目前没有可用的事实候选，或最近一次事实整理没有形成可核对内容。它不会计入待处理，也不会阻断其他记录；原话仍完整保留。</p>
+    <p><a class="button-link secondary" href="/records/{{ record.id }}">去原话页查看或重新整理</a> <a class="button-link secondary" href="/reviews/{{ record.id }}">查看单条审核状态</a></p>
+  </div>
+  {% endif %}
+
+  {% if draft and draft.status != 'CONFIRMED' %}
+  <form method="post" action="/days/{{ day }}/select" class="day-choice-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="record_id" value="{{ record.id }}">
+    <input type="hidden" name="version" value="{{ draft.version }}">
+    <input type="hidden" name="confirm_key" value="day-{{ row.form_key }}">
+    {% if calm_selected %}<input type="hidden" name="calm" value="1">{% endif %}
+    <label for="day-text-{{ record.id }}">审核文本（可在保留前人工修改）
+      <textarea id="day-text-{{ record.id }}" name="text" rows="7" required>{{ draft.text }}</textarea>
+    </label>
+    {% if archive %}<label><input type="checkbox" name="acknowledge_overwrite" value="yes"> 我确认用这一版覆盖当前档案；旧确认正文不可回查</label>{% endif %}
+    <label><input type="checkbox" name="preserve_unknown" value="yes"> 我保留未解决项，不把猜测补成确定事实</label>
+    <div class="button-row">
+      <button type="submit" name="action" value="confirm" formaction="/days/{{ day }}/select?navigate=next">保存并处理下一条</button>
+      <button class="secondary" type="submit" name="action" value="confirm">只保留这一条</button>
+    </div>
+    <p class="field-help">保存成功后才进入下一条；不会自动确认其他记录。</p>
+  </form>
+  <form method="post" action="/days/{{ day }}/select" id="later-form-{{ record.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="record_id" value="{{ record.id }}">
+    <input type="hidden" name="version" value="{{ draft.version }}">
+    <input type="hidden" name="confirm_key" value="later-{{ row.form_key }}">
+    <input type="hidden" name="action" value="later">
+    <input type="hidden" name="text" value="{{ draft.text }}">
+    {% if calm_selected %}<input type="hidden" name="calm" value="1">{% endif %}
+    <div class="button-row">
+      <button class="secondary" type="submit" formaction="/days/{{ day }}/select?navigate=next">稍后并下一条</button>
+      <button class="secondary" type="submit">稍后留在本页</button>
+    </div>
+    <p class="field-help">稍后不会保存文本框里尚未确认的修改，也不影响其他记录。</p>
+  </form>
+  <form method="post" action="/days/{{ day }}/select">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="record_id" value="{{ record.id }}">
+    <input type="hidden" name="version" value="{{ draft.version }}">
+    <input type="hidden" name="confirm_key" value="reject-{{ row.form_key }}">
+    <input type="hidden" name="action" value="reject">
+    <input type="hidden" name="text" value="{{ draft.text }}">
+    {% if calm_selected %}<input type="hidden" name="calm" value="1">{% endif %}
+    <button class="danger secondary" type="submit">丢弃这条 AI 草稿（保留原话）</button>
+  </form>
+  {% elif draft and draft.status == 'CONFIRMED' %}
+  <p class="notice">这条草稿已确认。可使用上方“下一条”继续查看，或返回当天概览。</p>
+  {% endif %}
+
+  {% for candidate in row.candidates %}
+  <details data-candidate-id="{{ candidate.id }}">
+    <summary>风格候选 {{ candidate.style }}{% if candidate.status == 'ADOPTED' %} · 已采用{% elif candidate.status in ['DISCARDED', 'REJECTED'] %} · 已丢弃{% elif candidate.status == 'EDITED' %} · 已修改{% else %} · 待处理{% endif %}</summary>
+    <p class="original-text">{{ candidate.original_text }}</p>
+    <form method="post" action="/days/{{ day }}/select" class="day-choice-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="record_id" value="{{ record.id }}">
+      <input type="hidden" name="version" value="{{ draft.version if draft else 0 }}">
+      <input type="hidden" name="confirm_key" value="style-{{ row.form_key }}-{{ candidate.id }}">
+      <input type="hidden" name="action" value="confirm">
+      <input type="hidden" name="candidate_id" value="{{ candidate.id }}">
+      {% if calm_selected %}<input type="hidden" name="calm" value="1">{% endif %}
+      <label>采用并保留这一版（仍受事实审核约束）
+        <textarea name="text" rows="6" required>{{ candidate.edited_text if candidate.edited_text is not none else candidate.original_text }}</textarea>
+      </label>
+      {% if archive %}<label><input type="checkbox" name="acknowledge_overwrite" value="yes"> 我确认覆盖当前档案</label>{% endif %}
+      {% if draft and draft.status != 'CONFIRMED' and draft.text != (candidate.edited_text if candidate.edited_text is not none else candidate.original_text) %}<label><input type="checkbox" name="acknowledge_replace" value="yes"> 我确认用这版风格文本替换当前尚未确认的审核草稿</label>{% endif %}
+      <label><input type="checkbox" name="preserve_unknown" value="yes"> 保留未解决项，不补写猜测</label>
+      <div class="button-row">
+        <button type="submit" name="navigate" value="next">保留并处理下一条</button>
+        <button class="secondary" type="submit">保留此风格版（仅此记录）</button>
+      </div>
+    </form>
+    <form method="post" action="/days/{{ day }}/select">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="record_id" value="{{ record.id }}">
+      <input type="hidden" name="candidate_id" value="{{ candidate.id }}">
+      <input type="hidden" name="version" value="{{ draft.version if draft else 0 }}">
+      <input type="hidden" name="confirm_key" value="discard-{{ row.form_key }}">
+      <input type="hidden" name="action" value="discard-style">
+      {% if calm_selected %}<input type="hidden" name="calm" value="1">{% endif %}
+      <button class="secondary" type="submit">丢弃此风格候选</button>
+    </form>
+  </details>
+  {% endfor %}
+</article>
+{% endfor %}
+{% endif %}
+<script src="{{ script_url }}" defer></script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <div class="section-heading">
+    <p class="eyebrow">整理板块 · 知识目录整理</p>
+  </div>
+  <p class="muted">知识只保留三类：书籍摘抄、人生感悟、文案记录。本页用于维护手工分类、来源和标签。</p>
+  {% if model_status %}<p class="muted">模型模式：{{ model_status.label }} · Web 内 Worker：{{ '已开启' if model_status.worker_autostart else '未开启' }}</p>{% endif %}
+  <p class="muted">记录新知识请到 <a href="/record/knowledge">记录 · 知识目录</a> 只写原文，再回到本页分类、贴标签和补充来源。</p>
+  {% if pending_records %}
+  <section class="card" id="pending-knowledge">
+    <h3>待分类 / 待建知识条目（{{ pending_records|length }} 条）</h3>
+    {% for record in pending_records %}
+    <article class="card">
+      <p class="muted">记录日 {{ record.record_date }} · 记录 ID {{ record.id }} · <a href="/records/{{ record.id }}">详情与元数据</a></p>
+      <p class="original-text">{{ record.current_text }}</p>
+      <form method="post" action="/organize/knowledge/{{ record.id }}/classify" class="stack-form knowledge-create-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-grid-2 knowledge-form-grid">
+          <label class="form-cell">知识类型
+            <select name="knowledge_type" data-knowledge-type>
+              {% for type in types %}<option value="{{ type }}">{{ labels[type] }}</option>{% endfor %}
+            </select>
+          </label>
+          <fieldset class="form-cell tag-field">
+            <legend>标签（可多选常用/历史标签，也可手工输入）</legend>
+            <div class="tag-choice-grid">
+              {% for preset in preset_tags %}
+              <label class="checkbox-row"><input type="checkbox" name="tags" value="{{ preset.name }}"> {{ preset.name }}</label>
+              {% endfor %}
+              {% for tag_name in confirmed_tags if tag_name not in preset_tag_names %}
+              <label class="checkbox-row"><input type="checkbox" name="tags" value="{{ tag_name }}"> {{ tag_name }}<span class="muted"> · 历史标签</span></label>
+              {% endfor %}
+            </div>
+            <input name="tags_manual" type="text" maxlength="500" placeholder="手工输入标签，逗号分隔，可留空；保存后沉淀为常用标签">
+          </fieldset>
+          <div class="form-grid-span-2" data-book-source>
+            <div class="form-grid-2 source-grid">
+              <label class="form-cell optional-label">作者（选填，仅书籍摘抄）<input type="text" name="author" maxlength="200"></label>
+              <label class="form-cell optional-label">书名 / 文章名（选填，仅书籍摘抄）<input type="text" name="title" maxlength="300"></label>
+            </div>
+            <p class="field-help">来源只保留书名与作者，均为选填；人生感悟与文案记录不接受来源字段。</p>
+          </div>
+        </div>
+        <button type="submit">保存分类并建知识条目</button>
+      </form>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+</section>
+<div class="record-scroll knowledge-scroll">
+{% for item, record in rows %}
+<article class="card" id="knowledge-{{ item.id }}">
+  <p class="eyebrow">知识 · {{ labels[item.knowledge_type] }} · {{ '个人总结' if item.origin_class == 'PERSONAL_SUMMARY' else '外部内容' }}</p>
+  <p class="original-text">{{ record.current_text }}</p>
+  <p class="record-meta">
+    <span>记录日 {{ record.record_date }}</span>
+    <span><a href="/records/{{ record.id }}">详情与元数据</a></span>
+    <span>来源：{% if item.source_status == 'UNKNOWN' %}未知{% elif item.source_status == 'CANDIDATE' %}待核对{% else %}已提供{% endif %}</span>
+  </p>
+  <details class="technical-details">
+    <summary>内容与处理信息</summary>
+    <p class="request-id">来源状态 {{ item.source_status }} · 内容版本 {{ record.content_version }} · 条目 ID <code>{{ item.id }}</code></p>
+  </details>
+  <p>
+    {% for item_tag in item_tags.get(item.id, []) %}
+    <span class="badge">{{ item_tag.name }} · {{ item_tag.status }}</span>
+    {% endfor %}
+  </p>
+  <details><summary>修改类型、来源与标签</summary>
+    <form method="post" action="/knowledge/{{ item.id }}/classification" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h4>修正知识类型与内容属性</h4>
+      <label>知识类型
+        <select name="knowledge_type">
+          {% for type in types %}<option value="{{ type }}" {% if item.knowledge_type == type %}selected{% endif %}>{{ labels[type] }}</option>{% endfor %}
+        </select>
+      </label>
+      <p class="field-help">内容属性由类型自动确定：人生感悟为个人总结；书籍摘抄与文案记录为外部内容。这里只改分类，不改正文、来源字段或标签。</p>
+      <button type="submit">保存类型修正</button>
+    </form>
+    {% if item.knowledge_type == 'BOOK_EXCERPT' %}
+    <form method="post" action="/knowledge/{{ item.id }}/source">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>作者（选填）<input name="author" value="{{ item.source_author or '' }}" maxlength="200"></label>
+      <label>书名 / 文章名（选填）<input name="title" value="{{ item.source_title or '' }}" maxlength="300"></label>
+      <label><input type="checkbox" name="confirm_unknown" value="yes"> 我确认以上来源完整；空白字段表示未知，不是 AI 已核实</label>
+      <button type="submit">保存来源（不修改正文）</button>
+    </form>
+    {% else %}
+    <p class="muted">只有书籍摘抄可以填写来源；当前类型不接受来源字段。</p>
+    {% endif %}
+    <form method="post" action="/knowledge/{{ item.id }}/tags">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>从常用 / 历史标签中选择</label>
+      <div class="inline-form tag-choice-grid">
+        {% for preset in preset_tags %}
+        <label class="checkbox-row"><input type="checkbox" name="tags" value="{{ preset.name }}"> {{ preset.name }}</label>
+        {% endfor %}
+        {% for tag_name in confirmed_tags if tag_name not in preset_tag_names %}
+        <label class="checkbox-row"><input type="checkbox" name="tags" value="{{ tag_name }}"> {{ tag_name }}<span class="muted"> · 历史标签</span></label>
+        {% endfor %}
+        {% if not preset_tags and not confirmed_tags %}
+        <span class="muted">暂无常用或历史标签</span>
+        {% endif %}
+      </div>
+      <label>或手工输入标签（逗号分隔；保存后沉淀为常用标签）<input name="tags_manual" placeholder="可留空" maxlength="500"></label>
+      <button type="submit">添加标签</button>
+    </form>
+  </details>
+</article>
+{% else %}
+<section class="card"><p>没有同时满足这些条件的已确认知识条目。空结果不代表其他类型或其他标签不存在。</p></section>
+{% endfor %}
+</div>
+<script src="/static/knowledge-form.js" defer></script>
+{% endblock %}

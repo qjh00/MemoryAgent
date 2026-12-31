@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block body %}
+<main id="main-content" class="login-card">
+  <p class="eyebrow">拾忆 · Memory Agent</p>
+  <h1>登录你的记忆空间</h1>
+  {% if initialized %}
+    <p class="muted">仅已绑定的唯一负责人可以登录。系统不开放注册。</p>
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" class="stack-form">
+      <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next_path }}">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus maxlength="1024">
+      <button type="submit">登录</button>
+    </form>
+  {% else %}
+    <p class="muted">系统尚未初始化，当前没有可登录的 owner。公开注册未开放。</p>
+    <div class="notice">
+      <p>请先执行数据库迁移，再由负责人在本机生成密码哈希并初始化：</p>
+      <code>uv run python -m app.cli hash-password</code>
+      <code>uv run python -m app.cli init-owner</code>
+    </div>
+  {% endif %}
+  <p class="privacy-note">闲置 3 小时（180 分钟）会自动锁定（默认值，可由部署参数调整），通知默认不显示正文；数据库和备份仍未静态加密。请勿在不受信任的设备上登录。</p>
+</main>
+{% endblock %}

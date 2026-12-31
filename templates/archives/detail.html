@@ -1,0 +1,24 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">T11 · 当前确认版</p>
+  <h2>{{ record.record_date }} 的单条记忆档案</h2>
+  <p class="muted">这是当前确认版，不保留完整旧正文。事件时间：{{ record.event_time_text or '未知' }}；原文不会被此页面修改。</p>
+  <article class="original-text">{{ archive.current_text }}</article>
+  {% if archive.uncertainty_json %}
+  <h3>保留的不确定项</h3>
+  <ul>{% for item in archive.uncertainty_json %}<li>{{ item.type }} · {{ item.status }} · {{ item.text or '未提供时间' }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p><a href="/reviews/{{ record.id }}">返回核对并修改当前版</a></p>
+  <p><a class="danger-link" href="/deletions/records/{{ record.id }}?mode=ARCHIVE">只删除当前正式档案（保留原话）</a></p>
+</section>
+<section class="card">
+  <h3>来源关联</h3>
+  {% for link in archive.source_links %}
+    <article class="evidence-card">
+      <p><span class="badge">{{ link.evidence_status }}</span> · 原文 hash <code>{{ link.content_hash[:12] }}…</code></p>
+      {% if link.quote %}<blockquote>{{ link.quote }}</blockquote><p class="muted">字符区间 [{{ link.start }}, {{ link.end }})</p>{% else %}<p>用户编辑或补充内容，没有逐字原文区间，不能视为模型已定位证据。</p>{% endif %}
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

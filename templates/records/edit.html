@@ -1,0 +1,26 @@
+{% extends "shell.html" %}
+{% block title %}修改原话{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">SOURCE RECORD / 正文编辑</p>
+  <h2>修改这条原话</h2>
+  <p class="muted">记录日、接收时间、来源不会因正文编辑而改变。分类、隐私和事件时间请在详情页单独修改。</p>
+  {% if form_error %}<div class="alert" role="alert">{{ form_error }}</div>{% endif %}
+  <form method="post" action="/records/{{ record.id }}/edit/preview" class="stack-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="form_key" type="hidden" value="{{ form_key }}">
+    <input name="expected_version" type="hidden" value="{{ expected_version }}">
+    <input name="expected_content_version" type="hidden" value="{{ expected_content_version }}">
+    <label for="record-text">当前正文</label>
+    <textarea id="record-text" name="text" rows="14" maxlength="{{ max_chars }}" required>{{ text }}</textarea>
+    <p class="field-help">最多 {{ max_chars }} 字；不会自动裁剪首尾空格或换行。下一步还会显示风险并要求明确确认。</p>
+    <div class="button-row">
+      <button type="submit">预览修改并继续</button>
+    </div>
+  </form>
+  <form method="post" action="/records/{{ record.id }}/edit/cancel" class="inline-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <button class="secondary" type="submit">取消并返回详情</button>
+  </form>
+</section>
+{% endblock %}

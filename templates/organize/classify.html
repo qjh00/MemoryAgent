@@ -1,0 +1,51 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">整理板块 · 消息分类</p>
+  <h2>把未分类记录分到对应板块</h2>
+  <p class="section-intro">这里只做分类，不调用 AI：把未分类的普通记录分为「每日小记」「回忆拾取」「知识目录」，之后到对应整理页继续处理。严格私密记录不会出现在本板块，只能在隐私管理里查看。</p>
+  {% if classified %}<div class="notice" role="status">分类已保存。记录已离开消息分类，到对应整理板块继续处理。</div>{% endif %}
+  {% if deleted %}<div class="notice" role="status">记录已原地删除，并从消息分类移除。</div>{% endif %}
+  {% if delete_error %}<div class="alert" role="alert">删除未完成：记录可能已变化、已被处理或不属于本板块，请刷新后重试。</div>{% endif %}
+</section>
+
+<section class="card">
+  <h3>未分类记录（共 {{ page_data.total }} 条）</h3>
+  {% if not page_data.items %}<p>当前没有待分类记录。</p>{% endif %}
+  {% for record in page_data.items %}
+  <article class="card" id="record-{{ record.id }}">
+    <div class="record-row">
+      <div>
+        <p class="muted">
+          记录日 {{ record.record_date }} · 当前分类：{{ type_label(record) }} · 普通 ·
+          版本 {{ record.version }} · <a href="/records/{{ record.id }}">详情与元数据</a>
+        </p>
+        <p class="original-text">{{ record.current_text }}</p>
+      </div>
+      <form method="post" action="/organize/classify/{{ record.id }}/delete" class="inline-delete-form">
+        <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+        <button class="danger" type="submit" data-confirm="确定删除？">删除</button>
+      </form>
+    </div>
+    <p class="muted">分到：</p>
+    <div class="classify-target-bar">
+      {% for value, label in targets %}
+      <form method="post" action="/organize/classify/{{ record.id }}">
+        <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+        <input name="expected_version" type="hidden" value="{{ record.version }}">
+        <input name="target" type="hidden" value="{{ value }}">
+        <input name="return_kind" type="hidden" value="UNCLASSIFIED">
+        <button type="submit">分到{{ label }}</button>
+      </form>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+  <p class="muted">
+    {% if page_data.has_previous %}<a href="/organize/classify?page={{ page_data.page - 1 }}">上一页</a>{% endif %}
+    第 {{ page_data.page }} 页
+    {% if page_data.has_next %}<a href="/organize/classify?page={{ page_data.page + 1 }}">下一页</a>{% endif %}
+  </p>
+</section>
+<script src="/static/confirm-delete.js" defer></script>
+{% endblock %}

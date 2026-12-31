@@ -1,0 +1,14 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">删除操作 {{ operation.status }}</p>
+  <h2>已处理 {{ operation.record_count }} 条记录、{{ operation.archive_count }} 份档案</h2>
+  <p>独立防复活清单：{% if operation.manifest_synced %}<strong>已追加同步</strong>{% else %}<strong>尚未同步；数据库删除已生效，请重试</strong>{% endif %}</p>
+  <p>旧导出文件清理：{{ operation.cleanup_status }}{% if operation.error_code %}（{{ operation.error_code|safe_error_code }}）{% endif %}</p>
+  {% if not operation.manifest_synced %}
+  <form method="post" action="/deletions/{{ operation.id }}/sync-manifest"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">重试同步独立清单</button></form>
+  {% endif %}
+  <p class="muted">这不是“所有平台和磁盘副本均已彻底删除”的证明。恢复旧备份时必须由恢复流程重放独立清单，已删除内容才不会复活。</p>
+  <p><a href="/library">返回档案库</a> · <a href="/deletions">再次删除</a></p>
+</section>
+{% endblock %}

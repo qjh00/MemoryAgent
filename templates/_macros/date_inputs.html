@@ -1,0 +1,27 @@
+{% macro date_selects(field, start_year=1900, end_year=2100) -%}
+{% set selected_year = field.year or '' %}
+{% set selected_month = field.month or '' %}
+{% set selected_day = field.day or '' %}
+<div class="date-select-group">
+  <select name="{{ field.prefix }}_year" aria-label="{{ field.label }}年份">
+    <option value="" {% if not selected_year %}selected{% endif %}>年</option>
+    {% for year in range(end_year, start_year - 1, -1) %}
+    <option value="{{ year }}" {% if selected_year == year|string %}selected{% endif %}>{{ year }}年</option>
+    {% endfor %}
+  </select>
+  <select name="{{ field.prefix }}_month" aria-label="{{ field.label }}月份">
+    <option value="" {% if not selected_month %}selected{% endif %}>月</option>
+    {% for month in range(1, 13) %}
+    {% set month_value = '%02d'|format(month) %}
+    <option value="{{ month_value }}" {% if selected_month == month_value %}selected{% endif %}>{{ month }}月</option>
+    {% endfor %}
+  </select>
+  <select name="{{ field.prefix }}_day" aria-label="{{ field.label }}日期">
+    <option value="" {% if not selected_day %}selected{% endif %}>日</option>
+    {% for day in range(1, 32) %}
+    {% set day_value = '%02d'|format(day) %}
+    <option value="{{ day_value }}" {% if selected_day == day_value %}selected{% endif %}>{{ day }}日</option>
+    {% endfor %}
+  </select>
+</div>
+{%- endmacro %}

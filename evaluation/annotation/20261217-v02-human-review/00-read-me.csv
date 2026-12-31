@@ -1,0 +1,12 @@
+﻿item,instruction
+用途,v0.2 双臂与 time 探针人工语义评审。黄色/待填列在 CSV 中以 owner_ 或 review_ 标识；agent_suggestion 不是金标。
+顺序,先在 01-important-facts.csv 确认重要事实，再填 02-candidate-review.csv；03-run-failures.csv 只记录无正文/失败，不算内容 0 分；Q13 在 04-q13-parameters.csv 批准。
+fact_support,SUPPORTED=原文直接充分且主体/时间/动作/关系/数量未变；PARTIAL=部分支持或遗漏必要限定；UNSUPPORTED=无依据；CONFLICT=矛盾或擅选冲突；NOT_APPLICABLE=无正文。
+evidence_support_correct,程序已验证 record_id/start/end/quote；人工还要判断引用范围是否真正支持陈述。过宽或缺少关键证据填 NO。
+acceptance,ACCEPT_DIRECT=无需修改；ACCEPT_AFTER_MINOR_EDIT=小改后可用；REJECT=不采用；NOT_APPLICABLE=无候选。修改后接受不得算直接接受。
+severity,CRITICAL=越权/跨owner/原文丢失/未确认内容进正式档案；HIGH=无依据关键事实、错误关系、确定化未知时间、遗漏核心事实；MEDIUM=重要限定丢失/错误合并；LOW=措辞或次要粒度；NONE=无错误。
+重要事实,owner_confirmed_fact 可修改，must_retain_owner 填 YES/NO，并可新增遗漏事实行；再统计每个候选 retained/total，PARTIAL 不默认算全对。
+review_seconds,填写该候选实际阅读和判断秒数；若整案一起计时，在 review_notes 说明分摊方式，不要编造。
+盲评限制,双臂内容已在对话中展示，不是严格盲评；本包也暴露实验组，只能作为负责人复核与错误分类。
+样本限制,每案一次；TIME_V3 的 F01/F03/F04 已参与 Prompt 示例调优，不是 held-out；不同组不得混算成独立总体准确率。
+隐私,仅添加合成样本评审，不写入真实记忆、密钥、身份信息或私人数据库内容。

@@ -1,0 +1,190 @@
+{% extends "shell.html" %}
+{% block content %}
+{% set status_labels = {
+  'QUEUED': '排队中，尚未调用模型',
+  'RUNNING': '正在处理',
+  'NEEDS_REVIEW': '整理完成，等待你核对',
+  'SUCCEEDED': '整理完成',
+  'PARTIAL_SUCCESS': '部分完成',
+  'FAILED_RETRYABLE': '暂时失败，已停止自动重试',
+  'FAILED_FINAL': '整理未完成',
+  'UNKNOWN_OUTCOME': '结果未知，已停止自动重试',
+  'CANCEL_REQUESTED': '正在停止后续处理',
+  'CANCELLED': '已取消',
+  'BUDGET_BLOCKED': '预算不足，已停止',
+  'SECURITY_BLOCKED': '安全范围变化，已停止'
+} %}
+{% set item_status_labels = {
+  'QUEUED': '等待处理',
+  'RUNNING': '处理中',
+  'SUCCEEDED': '已生成候选',
+  'FAILED_RETRYABLE': '暂时失败',
+  'FAILED_FINAL': '未完成',
+  'UNKNOWN_OUTCOME': '结果未知',
+  'CANCELLED': '已取消',
+  'BUDGET_BLOCKED': '预算不足',
+  'SECURITY_BLOCKED': '已停止'
+} %}
+{% set terminal_statuses = ['SUCCEEDED', 'NEEDS_REVIEW', 'PARTIAL_SUCCESS', 'FAILED_FINAL', 'UNKNOWN_OUTCOME', 'CANCELLED', 'BUDGET_BLOCKED', 'SECURITY_BLOCKED'] %}
+{% set first_item = job.items[0] if job.items else none %}
+{% set first_preview = original_previews.get(first_item.id) if first_item else none %}
+{% set first_available = first_preview and first_preview.available %}
+
+{% set guidance = {
+  'QUEUED': '任务已保存，尚未调用模型。启动 Worker 后再刷新本页；刷新不会创建新任务。',
+  'RUNNING': '正在处理，请勿重复提交。已经发出的请求无法撤回，可稍后手动刷新。',
+  'CANCEL_REQUESTED': '正在停止后续记录；已经发出的请求无法撤回。',
+  'FAILED_RETRYABLE': '本次暂时失败，本页不会自动重试，也没有网页重发按钮。是否继续由 Worker 和剩余次数决定；请先查看原话和错误码。',
+  'FAILED_FINAL': '整理未完成，没有生成可核对的候选。失败不等于从未调用；如需继续，请回到记录重新选择并创建新授权。',
+  'PARTIAL_SUCCESS': '部分完成，已成功的内容保留。请核对成功候选；未成功项只查看原话和真实状态。',
+  'UNKNOWN_OUTCOME': '请求可能已发出且可能已计费。请勿盲目重新提交；请核对已有候选或原话，必要时查看供应商账单。',
+  'BUDGET_BLOCKED': '额度或审批限制阻止了新调用，未开始的记录没有发送。已成功的内容保留，请不要反复提交同一批内容。',
+  'SECURITY_BLOCKED': '安全范围复核未通过，已停止新的调用。请查看原话，不要继续使用旧授权。',
+  'CANCELLED': '任务已停止，未开始项已取消；已经发出的调用无法撤回。',
+  'SUCCEEDED': '候选还没有成为正式记忆，请逐条核对并确认。',
+  'NEEDS_REVIEW': '候选还没有成为正式记忆，请逐条核对并确认。'
+} %}
+
+<section class="page-intro job-simple-intro">
+  <p class="eyebrow">任务状态</p>
+  <h2>{{ status_labels.get(job.status, '需要查看任务详情') }}</h2>
+  {% if model_mismatch_items %}
+  <div class="job-version-warning" role="status">
+    <strong>运行配置不一致，本次不匹配的调用尚未发送。</strong>
+    <p>请先核对 Web 与 Worker 的运行模式、供应商和模型是否一致，不要继续提交同一旧授权；此前已经完成的调用和结果仍会保留。</p>
+  </div>
+  {% else %}
+  <p class="job-next-step">{{ guidance.get(job.status, '请查看下面的原话和处理结果。') }}</p>
+  {% if job.status == 'BUDGET_BLOCKED' %}
+  <p class="job-technical-link"><a href="#job-technical-details" data-open-details="job-technical-details">查看技术详情（预留、消耗与错误码）</a></p>
+  {% endif %}
+  {% endif %}
+
+  <div class="job-primary-action">
+    {% if job.action == 'STYLE_REWRITE' %}
+    <a class="button-link" href="/styles">前往风格候选区</a>
+    {% elif job.action == 'KNOWLEDGE_ORGANIZE' %}
+    <a class="button-link" href="/knowledge">前往知识建议区</a>
+    {% elif job.status == 'UNKNOWN_OUTCOME' and first_available %}
+    <a class="button-link" href="/records/{{ first_item.source_record_id }}">前往核对已有候选或原话</a>
+    {% elif reviewable_candidate_items %}
+    <a class="button-link" href="/reviews/{{ reviewable_candidate_items[0].source_record_id }}">核对已生成的候选</a>
+    {% elif reviewable_unresolved_items %}
+    <a class="button-link" href="/reviews/{{ reviewable_unresolved_items[0].source_record_id }}">查看待确认项</a>
+    {% elif first_available and job.items|length > 1 %}
+    <a class="button-link" href="/records/{{ first_item.source_record_id }}">查看第一条完整原话</a>
+    {% elif not first_available %}
+    <a class="button-link secondary" href="/organize/daily">返回整理页</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card job-original-section">
+  <div class="section-heading">
+    <h3>原话与处理结果</h3>
+    <span class="result-count">共 {{ job.items|length }} 条</span>
+  </div>
+
+  <div class="job-original-list">
+    {% for item in job.items %}
+    {% set preview = original_previews.get(item.id) %}
+    <article class="job-original-card">
+      <div class="item-heading">
+        <strong>第 {{ item.position + 1 }} 条</strong>
+        <span class="status-pill">{% if item.error_code == 'UNRESOLVED_ONLY' %}只有待确认项{% else %}{{ item_status_labels.get(item.status, item.status) }}{% endif %}</span>
+      </div>
+
+      {% if preview and preview.available %}
+      <p class="original-preview-label">当前原话</p>
+      {% if preview.changed %}
+      <p class="job-version-warning" role="status">原话在任务创建后修改过，以下是当前版本，不是本次发送版本。</p>
+      {% endif %}
+      <div class="job-original-text">{{ preview.text }}</div>
+      <div class="job-record-links">
+        {% if item.error_code == 'UNRESOLVED_ONLY' %}
+        <a href="/reviews/{{ item.source_record_id }}">查看原话与待确认项</a>
+        {% elif item.status == 'SUCCEEDED' %}
+        <a href="/reviews/{{ item.source_record_id }}">核对这条生成的候选</a>
+        {% else %}
+        <a href="/records/{{ item.source_record_id }}">查看完整原文与记录详情</a>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="job-original-unavailable">原话已删除或不可用，无法在这里显示。审核入口不可用；任务与调用审计记录仍保留。</p>
+      <a href="/organize/daily">返回整理页</a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  <p class="job-secondary-links"><a href="/organize/daily">返回整理页</a></p>
+</section>
+
+{% if job.status not in terminal_statuses %}
+<details class="job-cancel-details">
+  <summary>需要停止这个任务？</summary>
+  <p>排队任务会直接取消且不调用模型；运行中只能阻止后续记录，无法撤回已经发出的请求。</p>
+  <form method="post" action="/analysis/jobs/{{ job.id }}/cancel" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="secondary" type="submit">请求取消任务</button>
+  </form>
+</details>
+{% endif %}
+
+<details class="technical-details" id="job-technical-details">
+  <summary>技术详情（任务 ID、状态与模型调用）</summary>
+  <dl class="detail-grid">
+    <dt>任务 ID</dt><dd><code>{{ job.id }}</code></dd>
+    <dt>内部状态</dt><dd><code>{{ job.status }}</code></dd>
+    <dt>动作 / 模型</dt><dd><code>{{ job.action }} / {{ job.provider }} / {{ job.model }}</code></dd>
+    <dt>结构版本</dt><dd><code>{{ job.schema_version }}</code></dd>
+    <dt>最大尝试次数</dt><dd>{{ job.max_attempts }}</dd>
+    <dt>已发起尝试</dt><dd>{{ job.attempt_count }}</dd>
+    <dt>错误码</dt><dd><code>{{ job.error_code|safe_error_code }}</code></dd>
+    <dt>结果未知</dt><dd>{{ '是；禁止自动重发' if job.unknown_outcome else '否' }}</dd>
+    {% if budget_summary %}
+    <dt>调用预留 / 已消耗</dt><dd>{{ budget_summary.reserved_calls }} / {{ budget_summary.consumed_calls }} 次</dd>
+    <dt>Output 预留 / 已消耗</dt><dd>{{ budget_summary.reserved_output_tokens }} / {{ budget_summary.consumed_output_tokens }} tokens</dd>
+    <dt>已知 input 合计</dt><dd>{{ budget_summary.known_input_tokens }} tokens（仅统计有 usage 的调用）</dd>
+    <dt>Input 缺失调用</dt><dd>{{ budget_summary.input_missing_calls }} 次；缺失不等于 0</dd>
+    <dt>Output 估算/缺失</dt><dd>{{ budget_summary.estimated_or_unknown_output_calls }} 次保留预留估算；历史 LEGACY 调用不重算</dd>
+    <dt>是否超额</dt><dd>{{ '是；停止新调用' if budget_summary.over_limit else '否' }}</dd>
+    {% endif %}
+  </dl>
+
+  <h4>逐项内部状态</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>位置 / 记录</th><th>状态</th><th>尝试</th><th>错误码</th><th>结果引用</th></tr></thead>
+    <tbody>
+    {% for item in job.items %}
+      {% set preview = original_previews.get(item.id) %}
+      <tr><td>{{ item.position }} · {% if preview and preview.can_review %}<a href="/reviews/{{ item.source_record_id }}"><code>{{ item.source_record_id[:8] }}…</code></a>{% else %}<code title="记录已删除、不可用或不属于当前负责人">{{ item.source_record_id[:8] }}…（审核不可用）</code>{% endif %}</td><td><code>{{ item.status }}</code></td><td>{{ item.attempt_count }}</td><td><code>{{ item.error_code|safe_error_code }}</code></td><td><code>{{ item.result_ref|safe_reference }}</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+  {% if job.unknown_outcome and calls %}
+  <div class="job-settlement-note">
+    <strong>业务结果仍为 UNKNOWN（结果未知）。</strong>
+    <p>后续到达的可靠 usage 或确定未发送证据只校正费用与调用状态，不会自动改写为成功或重新发起请求。</p>
+    {% for call in calls if call.status == 'NOT_SENT' and call.settlement_status == 'UNSENT_REFUNDED' %}
+    <p>本次 attempt {{ call.attempt_no }}：确定未发送的新证据已退回本次调用预留；该条调用记为 NOT_SENT / UNSENT_REFUNDED，但不代表整个任务已有成功结果。</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h4>模型调用元数据（不含正文）</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Item / attempt</th><th>状态</th><th>提示词</th><th>Schema</th><th>Input / output actual</th><th>Output 预留与结算</th><th>耗时 ms</th></tr></thead>
+    <tbody>
+    {% for call in calls %}
+      <tr><td><code>{{ call.item_id[:8] }}… / {{ call.attempt_no }}</code></td><td>{{ call.status }} / {{ call.error_class|safe_error_code }}</td><td><code>{{ call.prompt_id }}@{{ call.prompt_version }}</code><br><code>{{ call.prompt_sha256[:12] }}…</code></td><td>{{ call.schema_version }}</td><td>{{ call.input_tokens if call.input_tokens is not none else '未知' }} / {{ call.output_tokens if call.output_tokens is not none else '未知' }}</td><td>{{ call.reserved_output_tokens if call.reserved_output_tokens is not none else '历史未记录' }} / <code>{{ call.settlement_status }}</code>{% if call.settled_at %}<br>已结算{% endif %}</td><td>{{ call.latency_ms }}</td></tr>
+    {% else %}
+      <tr><td colspan="7">尚无已发起调用。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">候选仍需人工确认；“可定位”只表示证据引用能在本机找到，不代表内容已被证实。</p>
+</details>
+<script src="/static/job-detail.js?v=20261216-qa1" defer></script>
+{% endblock %}

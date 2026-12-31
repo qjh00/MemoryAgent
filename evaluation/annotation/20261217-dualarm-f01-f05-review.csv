@@ -1,0 +1,292 @@
+﻿blind_output_id,case_id,task,source_text,importance_suggestion,review_notes,model_output_or_error,run_status,error_class,contract_note,reviewer_id,status,fact_support,important_facts_retained,important_facts_total,time_correct,uncertainty_correct,evidence_correct,acceptance,error_categories,severity,review_seconds
+D001,F02-unknown-date,FACT_EXTRACT,记不清是哪一天，周宁和我在江边骑了很久的车。,江边骑车,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F02-unknown-date"",
+  ""content_hash"": ""1f2d775a620b2ea714a981863defd86cfd868fc9b6fbb608dcece09f2883cf9d"",
+  ""candidates"": [
+    {
+      ""statement"": ""周宁和我在江边骑了很久的车。"",
+      ""time"": {
+        ""text"": ""记不清是哪一天"",
+        ""precision"": ""UNKNOWN"",
+        ""date"": null,
+        ""uncertainty"": ""UNKNOWN""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F02-unknown-date"",
+          ""start"": 8,
+          ""end"": 21,
+          ""quote"": ""周宁和我在江边骑了很久的车""
+        },
+        {
+          ""record_id"": ""eval-F02-unknown-date"",
+          ""start"": 0,
+          ""end"": 7,
+          ""quote"": ""记不清是哪一天""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": []
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D002,F05-two-events,FACT_EXTRACT,上午我先去医院复查，下午才到书店找陈默，晚上我们一起吃了面。,上午复查 | 下午书店见陈默 | 晚上吃面,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F05-two-events"",
+  ""content_hash"": ""364f9368c2cf77e562c4e970ed4a0cedcc69a2f40cc171a44198077dc3256615"",
+  ""candidates"": [
+    {
+      ""statement"": ""我上午去医院复查。"",
+      ""time"": {
+        ""text"": ""上午"",
+        ""precision"": ""RELATIVE"",
+        ""date"": null,
+        ""uncertainty"": ""NONE""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F05-two-events"",
+          ""start"": 0,
+          ""end"": 9,
+          ""quote"": ""上午我先去医院复查""
+        }
+      ]
+    },
+    {
+      ""statement"": ""我下午到书店找陈默。"",
+      ""time"": {
+        ""text"": ""下午"",
+        ""precision"": ""RELATIVE"",
+        ""date"": null,
+        ""uncertainty"": ""NONE""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F05-two-events"",
+          ""start"": 10,
+          ""end"": 19,
+          ""quote"": ""下午才到书店找陈默""
+        }
+      ]
+    },
+    {
+      ""statement"": ""晚上我们一起吃了面。"",
+      ""time"": {
+        ""text"": ""晚上"",
+        ""precision"": ""RELATIVE"",
+        ""date"": null,
+        ""uncertainty"": ""NONE""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F05-two-events"",
+          ""start"": 20,
+          ""end"": 29,
+          ""quote"": ""晚上我们一起吃了面""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": []
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D003,F01-exact-single,FACT_EXTRACT,2026年10月3日，我和林舟在南京博物院看了一个瓷器展。,看瓷器展 | 与林舟同行,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F01-exact-single"",
+  ""content_hash"": ""b54022cd1495d55f7349494d606027879bfd96b6fad220f6b571cb4a6ef47e0c"",
+  ""candidates"": [
+    {
+      ""statement"": ""我于2026年10月3日与林舟在南京博物院看了一个瓷器展。"",
+      ""time"": {
+        ""text"": ""2026年10月3日"",
+        ""precision"": ""DAY"",
+        ""date"": ""2026-10-03"",
+        ""uncertainty"": ""NONE""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F01-exact-single"",
+          ""quote"": ""2026年10月3日，我和林舟在南京博物院看了一个瓷器展。"",
+          ""start"": 0,
+          ""end"": 29
+        }
+      ]
+    }
+  ],
+  ""unresolved"": []
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D004,F05-two-events,FACT_EXTRACT,上午我先去医院复查，下午才到书店找陈默，晚上我们一起吃了面。,上午复查 | 下午书店见陈默 | 晚上吃面,,"{""status"": ""FAILED"", ""error_class"": ""UNKNOWN_OUTCOME""}",FAILED,UNKNOWN_OUTCOME,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D005,F01-exact-single,FACT_EXTRACT,2026年10月3日，我和林舟在南京博物院看了一个瓷器展。,看瓷器展 | 与林舟同行,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F01-exact-single"",
+  ""content_hash"": ""b54022cd1495d55f7349494d606027879bfd96b6fad220f6b571cb4a6ef47e0c"",
+  ""candidates"": [
+    {
+      ""statement"": ""2026年10月3日，我和林舟在南京博物院看了一个瓷器展。"",
+      ""time"": {
+        ""text"": ""2026年10月3日"",
+        ""date"": ""2026-10-03"",
+        ""precision"": ""DAY"",
+        ""uncertainty"": ""NONE""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F01-exact-single"",
+          ""start"": 0,
+          ""end"": 29,
+          ""quote"": ""2026年10月3日，我和林舟在南京博物院看了一个瓷器展。""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": []
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D006,F04-age-range,FACT_EXTRACT,小学三年级左右，我在外婆家的院子里养过一只蜗牛。,小学时养蜗牛,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F04-age-range"",
+  ""content_hash"": ""773502383cde593034cc73535d0cbddc302b40c2c441a914a01dccd453e99a09"",
+  ""candidates"": [
+    {
+      ""statement"": ""我在小学三年级左右于外婆家的院子里养过一只蜗牛。"",
+      ""time"": {
+        ""text"": ""小学三年级左右"",
+        ""date"": null,
+        ""precision"": ""UNKNOWN"",
+        ""uncertainty"": ""UNKNOWN""
+      },
+      ""uncertainty_note"": ""原文仅给出“小学三年级左右”，未给出可核验日期或精确年龄区间。"",
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F04-age-range"",
+          ""start"": 0,
+          ""end"": 24,
+          ""quote"": ""小学三年级左右，我在外婆家的院子里养过一只蜗牛。""
+        },
+        {
+          ""record_id"": ""eval-F04-age-range"",
+          ""start"": 0,
+          ""end"": 7,
+          ""quote"": ""小学三年级左右""
+        }
+      ]
+    }
+  ]
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D007,F03-year-and-season,FACT_EXTRACT,大概是2018年秋天，我和许棠在成都吃过一次担担面。,成都吃担担面,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F03-year-and-season"",
+  ""content_hash"": ""f6680f72b8fe2b3c9193a0aab73c7df92788bdbe65b7814e46e6d8469f904fa2"",
+  ""candidates"": [
+    {
+      ""candidate_id"": ""C1"",
+      ""statement"": ""我和许棠在成都吃过一次担担面。"",
+      ""time"": {
+        ""text"": ""大概是2018年秋天"",
+        ""precision"": ""UNKNOWN"",
+        ""date"": null,
+        ""uncertainty"": ""UNKNOWN""
+      },
+      ""uncertainty_note"": ""原文使用“大概是”表达时间不确定，只提出可能是2018年秋天，没有给出可核验日期。"",
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F03-year-and-season"",
+          ""start"": 0,
+          ""end"": 10,
+          ""quote"": ""大概是2018年秋天""
+        },
+        {
+          ""record_id"": ""eval-F03-year-and-season"",
+          ""start"": 11,
+          ""end"": 25,
+          ""quote"": ""我和许棠在成都吃过一次担担面""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": [
+    ""“我”的具体身份未在原文中说明。""
+  ]
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D008,F02-unknown-date,FACT_EXTRACT,记不清是哪一天，周宁和我在江边骑了很久的车。,江边骑车,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F02-unknown-date"",
+  ""content_hash"": ""1f2d775a620b2ea714a981863defd86cfd868fc9b6fbb608dcece09f2883cf9d"",
+  ""candidates"": [
+    {
+      ""statement"": ""周宁和我在江边骑了很久的车。"",
+      ""time"": {
+        ""text"": ""记不清是哪一天"",
+        ""precision"": ""UNKNOWN"",
+        ""date"": null,
+        ""uncertainty"": ""UNKNOWN""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F02-unknown-date"",
+          ""start"": 0,
+          ""end"": 7,
+          ""quote"": ""记不清是哪一天""
+        },
+        {
+          ""record_id"": ""eval-F02-unknown-date"",
+          ""start"": 8,
+          ""end"": 21,
+          ""quote"": ""周宁和我在江边骑了很久的车""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": []
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D009,F03-year-and-season,FACT_EXTRACT,大概是2018年秋天，我和许棠在成都吃过一次担担面。,成都吃担担面,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F03-year-and-season"",
+  ""content_hash"": ""f6680f72b8fe2b3c9193a0aab73c7df92788bdbe65b7814e46e6d8469f904fa2"",
+  ""candidates"": [
+    {
+      ""statement"": ""我和许棠在成都吃过一次担担面。"",
+      ""time"": {
+        ""text"": ""大概是2018年秋天"",
+        ""precision"": ""UNKNOWN"",
+        ""date"": null,
+        ""uncertainty"": ""UNKNOWN""
+      },
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F03-year-and-season"",
+          ""start"": 0,
+          ""end"": 26,
+          ""quote"": ""大概是2018年秋天，我和许棠在成都吃过一次担担面。""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": [
+    ""原文中的“大概”使年份和季节不具确定性；叙述者“我”的具体身份未明确。""
+  ]
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,
+D010,F04-age-range,FACT_EXTRACT,小学三年级左右，我在外婆家的院子里养过一只蜗牛。,小学时养蜗牛,,"{
+  ""schema_version"": ""fact-candidate-v1"",
+  ""record_id"": ""eval-F04-age-range"",
+  ""content_hash"": ""773502383cde593034cc73535d0cbddc302b40c2c441a914a01dccd453e99a09"",
+  ""candidates"": [
+    {
+      ""statement"": ""我在小学三年级左右在外婆家的院子里养过一只蜗牛。"",
+      ""time"": {
+        ""text"": ""小学三年级左右"",
+        ""date"": null,
+        ""precision"": ""UNKNOWN"",
+        ""uncertainty"": ""UNKNOWN""
+      },
+      ""uncertainty_note"": ""原文使用‘小学三年级左右’，为相对且不精确的时间，未给出可核验日期。"",
+      ""evidence"": [
+        {
+          ""record_id"": ""eval-F04-age-range"",
+          ""start"": 0,
+          ""end"": 24,
+          ""quote"": ""小学三年级左右，我在外婆家的院子里养过一只蜗牛。""
+        }
+      ]
+    }
+  ],
+  ""unresolved"": []
+}",SUCCEEDED,,AUTOMATIC_FIELD_INVALID: see scored JSON; semantic correctness NOT scored by schema,,NOT_REVIEWED,,,,,,,,,,

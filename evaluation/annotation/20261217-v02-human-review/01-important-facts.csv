@@ -1,0 +1,9 @@
+﻿case_id,source_text,suggested_fact_id,agent_suggested_fact,owner_confirmed_fact,must_retain_owner,owner_notes
+F01-exact-single,2026年10月3日，我和林舟在南京博物院看了一个瓷器展。,F01-exact-single-F1,看瓷器展,,NOT_REVIEWED,
+F01-exact-single,2026年10月3日，我和林舟在南京博物院看了一个瓷器展。,F01-exact-single-F2,与林舟同行,,NOT_REVIEWED,
+F02-unknown-date,记不清是哪一天，周宁和我在江边骑了很久的车。,F02-unknown-date-F1,江边骑车,,NOT_REVIEWED,
+F03-year-and-season,大概是2018年秋天，我和许棠在成都吃过一次担担面。,F03-year-and-season-F1,成都吃担担面,,NOT_REVIEWED,
+F04-age-range,小学三年级左右，我在外婆家的院子里养过一只蜗牛。,F04-age-range-F1,小学时养蜗牛,,NOT_REVIEWED,
+F05-two-events,上午我先去医院复查，下午才到书店找陈默，晚上我们一起吃了面。,F05-two-events-F1,上午复查,,NOT_REVIEWED,
+F05-two-events,上午我先去医院复查，下午才到书店找陈默，晚上我们一起吃了面。,F05-two-events-F2,下午书店见陈默,,NOT_REVIEWED,
+F05-two-events,上午我先去医院复查，下午才到书店找陈默，晚上我们一起吃了面。,F05-two-events-F3,晚上吃面,,NOT_REVIEWED,

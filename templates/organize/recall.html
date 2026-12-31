@@ -1,0 +1,50 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">整理板块 · 回忆拾取整理</p>
+  <h2>整理回忆拾取</h2>
+  <p class="section-intro">可以在本卡片内查看详情与元数据、修改正文、选择风格生成候选、提取人物/事实候选；确认、状态和候选处理都留在当前卡片，不再跳转到额外页面。</p>
+  <p class="muted job-runtime-line">模型模式：{{ model_status.label }} · Web 内 Worker：{{ '已开启' if model_status.worker_autostart else '未开启' }} · 轮询间隔：{{ model_status.poll_interval_seconds }} 秒</p>
+  {% if inline_job and inline_job.status == "QUEUED" and not model_status.worker_autostart %}
+  <div class="notice worker-setup-hint" data-worker-hint>
+    <strong>Worker 未在 Web 进程内开启</strong>
+    <p>任务已进入队列，但当前 Web 进程不会自动领取。请在项目根目录另开一个 PowerShell 窗口运行：</p>
+    <p><code>powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Port 8989</code></p>
+    <p>也可以选择单独启动 Worker；启动后本页会自动刷新任务状态。</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>按记录日筛选</h3>
+  <form method="get" action="/organize/recall" class="stack-form">
+    <label>记录日<input name="record_date" type="date" value="{{ record_date }}"></label>
+    <button type="submit">筛选</button>
+  </form>
+</section>
+
+{% if action_error_message %}<div class="alert" role="alert">{{ action_error_message }}</div>{% endif %}
+{% if style_adopted %}<div class="notice" role="status">风格候选已采用并送入审核草稿；可在本页继续核对。</div>{% endif %}
+
+<section class="card">
+  <h3>回忆拾取（共 {{ page_data.total }} 条）</h3>
+  {% if not page_data.items %}<p>当前没有回忆拾取。可以到「记录 · 回忆拾取」写一条，或在「消息分类」把记录分到回忆拾取。</p>{% endif %}
+  <div class="record-scroll">
+    {% for record in page_data.items %}
+    <article class="card" id="record-{{ record.id }}">
+      <p class="muted">记录日 {{ record.record_date }} · {{ event_label(record) }} · 版本 {{ record.version }}
+        · <a href="/records/{{ record.id }}">详情与元数据</a> · <a href="/records/{{ record.id }}/edit">修改正文</a>
+      </p>
+      <p class="original-text">{{ record.current_text }}</p>
+      {% include "organize/_inline_record.html" %}
+    </article>
+    {% endfor %}
+  </div>
+  <p class="muted">
+    {% if page_data.has_previous %}<a href="/organize/recall?record_date={{ record_date }}&page={{ page_data.page - 1 }}">上一页</a>{% endif %}
+    第 {{ page_data.page }} 页
+    {% if page_data.has_next %}<a href="/organize/recall?record_date={{ record_date }}&page={{ page_data.page + 1 }}">下一页</a>{% endif %}
+  </p>
+</section>
+<script src="/static/job-poll.js" defer></script>
+{% endblock %}

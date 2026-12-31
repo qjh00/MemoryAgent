@@ -1,0 +1,93 @@
+{% extends "shell.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">事实核对 · 原话与候选分开保存</p>
+  <h2>
+    {% if draft %}核对整理出的内容
+    {% elif unresolved_only %}尚未整理出可确认的事实候选
+    {% else %}还没有可核对的模型结果{% endif %}
+  </h2>
+  <p class="muted">
+    记录日 {{ record.record_date }} · 事件时间 {{ record.event_time_text or '未知' }}
+    {% if draft %}· 草稿状态 {{ draft.status }} · 版本 {{ draft.version }}{% endif %}
+  </p>
+  {% if archive %}<p><a href="/archives/{{ record.id }}">查看当前确认版</a>；再次确认将替换该记录当前版，旧确认正文不可回查。{% if draft and draft.status != 'CONFIRMED' %}当前草稿有尚未确认的修改，正式时间轴仍展示上一版当前档案。{% endif %}</p>{% endif %}
+</section>
+
+<div class="review-grid">
+  <section class="card">
+    <h3>原话（不会被覆盖）</h3>
+    <p class="original-text">{{ record.current_text }}</p>
+    <a class="button-link secondary" href="/records/{{ record.id }}">查看记录详情</a>
+  </section>
+
+  <section class="card">
+    {% if draft %}
+    <h3>待核对稿</h3>
+    <form method="post" action="/reviews/{{ record.id }}/confirm" id="confirm-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="version" value="{{ draft.version }}">
+      <input type="hidden" name="confirm_key" value="confirm-{{ record.id }}-{{ draft.version }}">
+      <label for="review-text">当前编辑内容</label>
+      <textarea id="review-text" name="text" rows="12" maxlength="20000" required>{{ draft.text }}</textarea>
+      {% if draft.uncertainty_json %}
+      <label><input type="checkbox" name="preserve_unknown" value="yes" required> 保留未知、模糊或冲突标记，不自行补日期或裁决。</label>
+      <ul>{% for item in draft.uncertainty_json %}<li>{{ item.type }} · {{ item.status }} · {{ item.text or '未提供时间' }}{% if item.note %} · {{ item.note }}{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if archive %}<label><input type="checkbox" name="acknowledge_overwrite" value="yes" required> 我知道将替换当前确认版，旧确认正文不能回查。</label>{% endif %}
+      <div class="button-row">
+        <button type="submit" style="min-width:10rem;font-size:1rem">确认当前版</button>
+        <button class="secondary" type="submit" formaction="/reviews/{{ record.id }}/save" name="action" value="SAVE" formnovalidate>保存修改</button>
+        <button class="secondary" type="submit" formaction="/reviews/{{ record.id }}/save" name="action" value="LATER" formnovalidate>稍后处理</button>
+        <button class="danger secondary" style="margin-left:auto" type="submit" formaction="/reviews/{{ record.id }}/save" name="action" value="REJECT" formnovalidate>拒绝草稿</button>
+      </div>
+      <p class="field-help">保存不会生成正式档案；只有“确认当前版”会确认。确认键随草稿版本变化，刷新后重复提交同版是幂等的。</p>
+    </form>
+    {% else %}
+    <h3>现在不能确认成正式记忆</h3>
+    {% if unresolved_only %}
+    <div class="notice">
+      <strong>这次没有通过证据校验的可确认候选。</strong>
+      <p>下面的“待确认事项”只表示模型认为还不确定，不是事实，也不会被自动拼进正式记忆。</p>
+    </div>
+    {% else %}
+    <p class="muted">这条记录还没有成功整理出的事实候选。你可以保留原话，稍后再整理；不能绕过候选流程直接在这里创建正式档案。</p>
+    {% endif %}
+    <div class="button-row">
+      <a class="button-link secondary" href="/organize/daily">返回整理页</a>
+      <a class="button-link secondary" href="/records/{{ record.id }}/edit">人工编辑原话</a>
+    </div>
+    <p class="field-help">人工编辑原话会形成新的原文版本，之后需要重新整理和核对；它不等于确认正式档案。</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h3>证据与待确认项</h3>
+    {% for candidate in candidates %}
+      <article class="evidence-card">
+        <strong>{{ candidate.event_key }}</strong>
+        <p>{{ candidate.statement }}</p>
+        <p class="field-help">可定位原文片段，不代表语义已证实；时间：{{ candidate.payload_json.time.text }} / {{ candidate.payload_json.time.precision }}</p>
+        {% for evidence in candidate.payload_json.evidence %}
+        <blockquote>{{ evidence.quote }}</blockquote>
+        <p class="field-help">字符区间 [{{ evidence.start }}, {{ evidence.end }}) · {{ candidate.evidence_status }}</p>
+        {% endfor %}
+      </article>
+    {% else %}
+      {% if not unresolved_only %}<p>没有可显示的候选或待确认事项；用户之后补充的内容会标为 USER_EDITED，不伪装成原文证据。</p>{% endif %}
+    {% endfor %}
+
+    {% if unresolved_only %}
+    <h4>模型留下的待确认事项</h4>
+    <ul class="compact-list">
+      {% for item in unresolved_only %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <details class="technical-details">
+      <summary>证据状态说明</summary>
+      <p class="field-help">LOCATABLE（可定位）只表示候选附带的引文能在当前原文的指定字符位置精确找到，不表示这句话在语义上一定成立，也不表示事件已经被证实。</p>
+      {% if draft %}<p class="field-help">草稿 ID / 运行 ID：<code>{{ draft.id }} / {{ draft.run_id or '无' }}</code></p>{% endif %}
+    </details>
+  </section>
+</div>
+{% endblock %}

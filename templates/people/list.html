@@ -1,0 +1,91 @@
+{% extends "shell.html" %}
+{% block content %}
+{% set status_labels = {
+  'CANDIDATE': '待确认',
+  'CONFIRMED': '已确认',
+  'LATER': '稍后处理',
+  'IGNORED': '已忽略'
+} %}
+<section class="card">
+  <p class="eyebrow">人生板块 · 人物</p>
+  <div class="section-heading">
+    <h2>人物列表</h2>
+    <a class="button-link" href="/life/people/new">新建人物</a>
+  </div>
+  <p class="section-intro">这里只负责查找和进入人物详情。新建、资料编辑、候选确认、来源关联和高级合并都放在对应人物详情页，避免一个页面承载过多操作。系统不会自动推断亲密度，也不会自动合并同名人物。</p>
+
+  <form method="get" action="/life/people" class="filter-form">
+    <div class="filter-grid">
+      <label>搜索姓名、昵称或电话
+        <input type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="输入关键词">
+      </label>
+      <label>关系大类
+        <select name="relationship_category">
+          <option value="">全部关系</option>
+          {% for category in relationship_categories %}
+          <option value="{{ category }}" {% if filters.relationship_category == category %}selected{% endif %}>{{ relationship_category_labels[category] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>状态
+        <select name="status">
+          <option value="">全部状态</option>
+          {% for value, label in status_labels.items() %}
+          <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="inline-form">
+      <button type="submit">筛选</button>
+      <a class="button-link secondary" href="/life/people">重置</a>
+    </div>
+  </form>
+  <p class="field-help">共 {{ total }} 位人物 · 第 {{ page }} / {{ total_pages }} 页 · 每页 {{ per_page }} 位。</p>
+</section>
+
+{% if people %}
+<section class="record-list record-scroll" aria-label="人物列表">
+  {% for person in people %}
+  <article class="card record-list-item">
+    <div class="section-heading">
+      <h3>
+        <a href="/life/people/{{ person.id }}">{{ person.display_name }}</a>
+        {% if person.nickname %}<span class="muted">（{{ person.nickname }}）</span>{% endif %}
+      </h3>
+      <span class="badge">{{ status_labels.get(person.identity_status, person.identity_status) }}</span>
+    </div>
+    <p class="record-meta">
+      <span>{{ relationship_category_labels.get(person.relationship_category, '未填写') }}</span>
+      {% if person.relationship %}<span>具体称谓：{{ person.relationship }}</span>{% endif %}
+      {% if person.gender %}<span>性别：{{ {'MALE': '男', 'FEMALE': '女', 'OTHER': '其他'}.get(person.gender, person.gender) }}</span>{% endif %}
+      {% if person.birthday %}<span>生日：{{ person.birthday }}</span>{% endif %}
+      {% if person.zodiac %}<span>星座：{{ person.zodiac }}</span>{% endif %}
+      {% if person.phone %}<span>电话：{{ person.phone }}</span>{% endif %}
+    </p>
+    <p><a href="/life/people/{{ person.id }}">查看人物详情与相关记录</a></p>
+  </article>
+  {% endfor %}
+</section>
+
+<nav class="pagination" aria-label="人物列表分页">
+  <span>
+    {% if page > 1 %}
+      <a href="/life/people?page={{ page - 1 }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}">上一页</a>
+    {% endif %}
+  </span>
+  <span>第 {{ page }} / {{ total_pages }} 页</span>
+  <span>
+    {% if page < total_pages %}
+      <a href="/life/people?page={{ page + 1 }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}">下一页</a>
+    {% endif %}
+  </span>
+</nav>
+{% else %}
+<section class="card empty-state">
+  <h3>没有符合条件的人物</h3>
+  <p>可以放宽关键词、关系或状态筛选，也可以手工新建一位人物。AI 提取出的候选人物需要在详情页确认后，才会进入正式记录关联。</p>
+  <p><a class="button-link" href="/life/people/new">新建人物</a></p>
+</section>
+{% endif %}
+{% endblock %}

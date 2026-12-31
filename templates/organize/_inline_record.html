@@ -1,0 +1,117 @@
+{% if inline_preview and inline_preview.record_id == record.id %}
+<div class="inline-panel candidate-inline-panel" role="status">
+  <h4>确认本次整理范围（尚未调用模型）</h4>
+  <dl class="status-list compact-status-list">
+    <div><dt>操作</dt><dd>{{ inline_preview.action_label }}{% if inline_preview.style_label %} · 风格：{{ inline_preview.style_label }}{% endif %}</dd></div>
+    <div><dt>范围</dt><dd>仅作用于当前这一条记录；候选结果需要你确认，不会直接写成正式档案。</dd></div>
+    <div><dt>私密边界</dt><dd>严格私密记录已自动排除，不参与本批打包（本批排除 {{ inline_preview.excluded_strict_count }} 条）。</dd></div>
+    {% if inline_preview.budget_text %}<div><dt>预算/授权</dt><dd>{{ inline_preview.budget_text }}</dd></div>{% endif %}
+  </dl>
+  <details class="technical-details compact-audit-details">
+    <summary>查看授权、预算与技术审计信息</summary>
+    <dl class="status-list">
+      <div><dt>记录</dt><dd>记录日 {{ inline_preview.record_date }} · {{ inline_preview.excerpt }}{% if inline_preview.excerpt|length >= 48 %}…{% endif %}</dd></div>
+      <div><dt>模型</dt><dd>{{ inline_preview.provider }} / {{ inline_preview.model }}（本批 {{ inline_preview.record_count }} 条记录）</dd></div>
+      {% if inline_preview.budget_text %}<div><dt>预算</dt><dd>{{ inline_preview.budget_text }}</dd></div>{% endif %}
+      {% if inline_preview.external_approval %}<div><dt>外发审批</dt><dd>已匹配（最多 {{ inline_preview.external_approval.max_calls }} 次调用 / {{ inline_preview.external_approval.max_attempts }} 次尝试{% if inline_preview.external_approval.approved_via == 'OWNER_LOCAL_DEV' %} · 本地测试自动授权，仅本机当前记录单次有效{% endif %}）</dd></div>{% endif %}
+    </dl>
+  </details>
+  <form method="post" action="/organize/{{ section }}/confirm" class="inline-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="grant_id" type="hidden" value="{{ inline_preview.grant_id }}">
+    <input name="fingerprint" type="hidden" value="{{ inline_preview.fingerprint }}">
+    <input name="confirm_key" type="hidden" value="{{ inline_preview.confirm_key }}">
+    <input name="job_key" type="hidden" value="{{ inline_preview.job_key }}">
+    <input name="record_id" type="hidden" value="{{ record.id }}">
+    <input name="page" type="hidden" value="{{ page }}">
+    <button type="submit">确认并加入队列</button>
+    <a class="button-link secondary" href="/organize/{{ section }}?page={{ page }}#record-{{ record.id }}">取消</a>
+  </form>
+  <p class="field-help">点击“确认并加入队列”前不会发起模型调用；确认后仍受预算与权限校验约束。</p>
+</div>
+{% endif %}
+
+{% if inline_job and inline_job.record_id == record.id %}
+<div
+  class="inline-panel tone-{{ inline_job.tone }}"
+  role="status"
+  data-job-poll="true"
+  data-job-id="{{ inline_job.job_id }}"
+  data-status-url="/organize/jobs/{{ inline_job.job_id }}/status"
+  data-poll-interval="4000"
+  data-terminal="{{ 'true' if inline_job.status in ['SUCCEEDED', 'PARTIAL_SUCCESS', 'NEEDS_REVIEW', 'FAILED_FINAL', 'UNKNOWN_OUTCOME', 'CANCELLED', 'BUDGET_BLOCKED', 'SECURITY_BLOCKED'] else 'false' }}"
+>
+  <h4><span data-job-action-label>{{ inline_job.action_label }}</span>：<span data-job-status-label>{{ inline_job.status_label }}</span></h4>
+  <p class="muted">模型 {{ inline_job.provider }} / {{ inline_job.model }} · 任务状态码 <span data-job-status-code>{{ inline_job.status }}</span></p>
+  <p data-job-summary{% if not inline_job.summary %} hidden{% endif %}>{{ inline_job.summary }}</p>
+  <p class="field-help" data-job-guidance{% if not inline_job.guidance %} hidden{% endif %}>{{ inline_job.guidance }}</p>
+  <p class="muted worker-inline-hint" data-job-worker-hint{% if not (inline_job.status == 'QUEUED' and not model_status.worker_autostart) %} hidden{% endif %}>
+    {% if inline_job.status == 'QUEUED' and not model_status.worker_autostart %}任务仍在排队：请按页顶说明开启 Web 内 Worker，或启动独立 Worker。{% endif %}
+  </p>
+  <p class="inline-form" data-job-actions>
+    <a class="button-link secondary" href="/organize/{{ section }}?page={{ page }}&inline_job={{ inline_job.job_id }}&inline_record={{ record.id }}#record-{{ record.id }}">刷新状态</a>
+    <span data-job-result-links>
+      {% if inline_job.review_url %}<a class="button-link secondary" href="{{ inline_job.review_url }}">查看事实/档案确认</a>{% endif %}
+    </span>
+  </p>
+</div>
+{% endif %}
+
+{% set candidates = style_candidates.get(record.id, []) %}
+{% if candidates %}
+<div class="inline-panel">
+  <h4>风格候选（就在本卡片内核对、修改或采用）</h4>
+  {% for candidate in candidates %}
+  <article class="candidate-inline">
+    <p class="muted">{{ styles.get(candidate.style, candidate.style) }} · 状态 {{ candidate.status }}{% if candidate.uncertainty_note %} · {{ candidate.uncertainty_note }}{% endif %}</p>
+    <p class="original-text">{{ candidate.edited_text or candidate.original_text }}</p>
+    <form method="post" action="/styles/{{ candidate.id }}/edit" class="stack-form">
+      <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+      <input name="back" type="hidden" value="{{ section }}">
+      <input name="inline" type="hidden" value="1">
+      <label>修改候选文本<textarea name="text" rows="3" required>{{ candidate.edited_text or candidate.original_text }}</textarea></label>
+      <button class="secondary" type="submit">保存修改</button>
+    </form>
+    <div class="inline-form">
+      <form method="post" action="/styles/{{ candidate.id }}/adopt">
+        <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+        <input name="back" type="hidden" value="{{ section }}">
+        <input name="inline" type="hidden" value="1">
+        <input name="form_key" type="hidden" value="inline-adopt-{{ candidate.id }}">
+        <label class="checkbox-row"><input type="checkbox" name="acknowledge_replace" value="yes"> 若已有审核草稿，确认替换</label>
+        <button type="submit">采用并送入审核</button>
+      </form>
+      <form method="post" action="/styles/{{ candidate.id }}/discard">
+        <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+        <input name="back" type="hidden" value="{{ section }}">
+        <input name="inline" type="hidden" value="1">
+        <button class="secondary" type="submit">丢弃候选</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="ai-toolbar">
+  <form method="post" action="/organize/{{ section }}/prepare" class="inline-form ai-tool-action">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="record_id" type="hidden" value="{{ record.id }}">
+    <input name="action" type="hidden" value="FACT_EXTRACT">
+    <input name="page" type="hidden" value="{{ page }}">
+    <button class="secondary" type="submit">提取人物/事实</button>
+  </form>
+  <form method="post" action="/organize/{{ section }}/prepare" class="inline-form ai-tool-action ai-style-form">
+    <input name="csrf_token" type="hidden" value="{{ csrf_token }}">
+    <input name="record_id" type="hidden" value="{{ record.id }}">
+    <input name="action" type="hidden" value="STYLE_REWRITE">
+    <input name="page" type="hidden" value="{{ page }}">
+    <label class="sr-only" for="style-{{ record.id }}">选择风格</label>
+    <select id="style-{{ record.id }}" name="style">
+      {% for style, label in styles.items() %}
+      <option value="{{ style }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="secondary" type="submit">生成风格候选</button>
+  </form>
+</div>
